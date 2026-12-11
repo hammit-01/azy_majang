@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="마장 재고">
+<title>마장 재고 현황</title>
+<style>
+  :root {
+    --bg: #f5f6f8; --panel: #ffffff; --line: #e3e6ea; --text: #1d2329; --muted: #6b7480;
+    --accent: #2457c5; --accent-bg: #e8eefb; --new: #1f8a4c; --new-bg: #e6f4ec; --mod: #a86b00; --mod-bg: #fff4d6;
+    --del: #c0392b; --del-bg: #fde8e6; --recent: #fff9e0;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font-family: "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; font-size: 14px; }
+  button, input, select { font: inherit; }
+
+  /* ---------- 머리글 ---------- */
+  header { background: var(--panel); border-bottom: 1px solid var(--line); padding: 14px 24px;
+           display: flex; align-items: center; gap: 16px; flex-wrap: wrap; position: sticky; top: 0; z-index: 5; }
+  header h1 { font-size: 20px; margin: 0; }
+  header .sub { color: var(--muted); }
+  .ext { display: none; background: var(--accent-bg); color: var(--accent); border-radius: 6px; padding: 4px 10px; font-size: 13px; cursor: pointer; }
+  .ext.on { display: inline-block; }
+  .status { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--muted); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #aaa; display: inline-block; flex: none; }
+  .dot.ok { background: var(--new); } .dot.late { background: #e0a100; } .dot.bad { background: var(--del); }
+  .err { background: var(--del-bg); color: var(--del); padding: 10px 24px; display: none; }
+
+  /* ---------- 배치 ---------- */
+  main { padding: 18px 24px 40px; display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 18px; }
+  @media (max-width: 1100px) { main { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
+
+  /* ---------- 요약 카드 ---------- */
+  .kpis { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+  .kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-width: 0; }
+  .kpi .label { color: var(--muted); font-size: 13px; }
+  .kpi .value { font-size: 26px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .kpi .value small { font-size: 14px; font-weight: 400; color: var(--muted); margin-left: 2px; }
+  .kpi.click { cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+  .kpi.click:hover { border-color: var(--accent); }
+  .kpi.click.on { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(36, 87, 197, .18); background: #f3f6fd; }
+  .kpi .hint { font-size: 11px; color: var(--accent); margin-left: 4px; }
+  .kpi.click.on .hint { display: none; }
+  .kinds { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .kinds button { border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 3px 9px; font-size: 13px; cursor: pointer; color: var(--text); }
+  .kinds button b { font-variant-numeric: tabular-nums; }
+  .kinds button span { color: var(--muted); font-size: 12px; }
+  .kinds button:hover { border-color: var(--accent); }
+  .kinds button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .kinds button.on span { color: #dfe7fb; }
+
+  /* ---------- 도구 모음 ---------- */
+  .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .toolbar input[type=search] { flex: 1 1 260px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; min-width: 0; }
+  .toolbar select { padding: 7px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; flex: none; }
+  .seg button { border: 0; background: #fff; padding: 7px 12px; cursor: pointer; color: var(--muted); }
+  .seg button.on { background: var(--accent); color: #fff; }
+  label.chk { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); cursor: pointer; }
+  .chip { display: none; align-items: center; gap: 6px; background: var(--accent-bg); color: var(--accent); border-radius: 14px; padding: 4px 10px; font-size: 13px; cursor: pointer; }
+  .chip.on { display: inline-flex; }
+  .count { color: var(--muted); margin-left: auto; }
+  #msort { display: none; }
+
+  /* ---------- 표 (PC) ---------- */
+  .tablewrap { overflow: auto; max-height: calc(100vh - 290px); }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+  th { position: sticky; top: 0; background: #f0f2f5; font-weight: 600; cursor: pointer; user-select: none; z-index: 1; }
+  th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  th .arrow { color: var(--accent); }
+  tr.group { cursor: pointer; }
+  tr.group:hover td { background: #f7f9fc; }
+  tr.group td:first-child::before { content: "▸"; display: inline-block; width: 14px; color: var(--muted); }
+  tr.group.open td:first-child::before { content: "▾"; }
+  tr.detail td { background: #fafbfc; color: #333; font-size: 13px; }
+  tr.detail td:first-child { padding-left: 30px; }
+  tr.recent td { background: var(--recent) !important; }
+  .neg { color: var(--del); }
+  .badge { display: inline-block; padding: 1px 7px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+  .badge.신규 { background: var(--new-bg); color: var(--new); }
+  .badge.수정 { background: var(--mod-bg); color: var(--mod); }
+  .badge.삭제 { background: var(--del-bg); color: var(--del); }
+
+  /* ---------- 카드 목록 (모바일) ---------- */
+  #cards { display: none; }
+  .card { padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .card.recent { background: var(--recent); }
+  .card .top { display: flex; gap: 10px; align-items: flex-start; }
+  .card .name { font-weight: 600; font-size: 15px; line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; }
+  .card .meta { color: var(--muted); font-size: 13px; margin-top: 3px; }
+  .card .qty { margin-left: auto; text-align: right; flex: none; font-variant-numeric: tabular-nums; }
+  .card .qty b { font-size: 17px; }
+  .card .qty div { color: var(--muted); font-size: 13px; }
+  .card.group { cursor: pointer; }
+  .card.group .name::before { content: "▸ "; color: var(--muted); }
+  .card.group.open .name::before { content: "▾ "; }
+  .card .sub { margin: 10px 0 0 4px; border-left: 3px solid var(--line); }
+  .card .sub .card { padding: 8px 10px; border-bottom: 1px dashed var(--line); }
+  .card .sub .card:last-child { border-bottom: 0; }
+  .card .ids { color: var(--muted); font-size: 12px; margin-top: 4px; overflow-wrap: anywhere; }
+  .more { display: block; width: 100%; padding: 12px; border: 0; background: #f7f9fc; color: var(--accent); cursor: pointer; }
+
+  /* ---------- 변경 이력 ---------- */
+  .events h2 { font-size: 15px; margin: 0; padding: 12px 14px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; }
+  .events h2 span { color: var(--muted); font-weight: 400; font-size: 13px; }
+  .evlist { max-height: calc(100vh - 250px); overflow: auto; }
+  .ev { padding: 9px 14px; border-bottom: 1px solid var(--line); }
+  .ev .t { color: var(--muted); font-size: 12px; }
+  .ev .n { font-weight: 600; margin: 2px 0; }
+  .ev .d { color: #444; font-size: 13px; word-break: break-all; }
+  .empty { padding: 30px; text-align: center; color: var(--muted); }
+
+  /* ---------- 모바일 하단 탭 ---------- */
+  .mtabs { display: none; }
+
+  /* =================== 모바일 (폭 760px 이하) =================== */
+  @media (max-width: 760px) {
+    body { font-size: 15px; padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+    header { padding: 10px 14px; gap: 4px 10px; }
+    header h1 { font-size: 18px; }
+    header .sub { display: none; }
+    .ext { display: none !important; }
+    .status { margin-left: 0; width: 100%; font-size: 12px; }
+    .err { padding: 10px 14px; }
+    main { padding: 10px 10px 16px; gap: 10px; grid-template-columns: 1fr; }
+    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .kpi { padding: 10px 12px; }
+    .kpi .label { font-size: 12px; }
+    .kpi .value { font-size: 20px; margin-top: 2px; }
+    .kpi .value small { font-size: 12px; }
+    #kpiToday { grid-column: 1 / -1; order: 9; }
+    #kpiToday .hint { display: none; }
+    .kinds button { padding: 6px 10px; font-size: 14px; flex: 1; }
+    .toolbar { padding: 10px; gap: 8px; position: sticky; top: 64px; background: var(--panel); z-index: 3; border-radius: 10px 10px 0 0; }
+    .toolbar input[type=search] { flex: 1 1 100%; padding: 10px 12px; font-size: 16px; }  /* 16px: iOS 확대 방지 */
+    .toolbar select { flex: 1 1 0; padding: 9px 8px; min-width: 0; }
+    #msort { display: block; }
+    .seg { flex: 1 1 100%; }
+    .seg button { flex: 1; padding: 9px 0; }
+    label.chk { font-size: 14px; }
+    .count { width: 100%; margin-left: 0; font-size: 13px; }
+    .tablewrap { display: none; }
+    #cards { display: block; }
+    .evlist { max-height: none; }
+    body:not(.tab-ev) .events { display: none; }
+    body.tab-ev .stock, body.tab-ev .kpis { display: none; }
+    .mtabs { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--panel);
+             border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+    .mtabs button { flex: 1; border: 0; background: none; padding: 10px 0 12px; color: var(--muted); font-size: 14px; cursor: pointer; position: relative; }
+    .mtabs button.on { color: var(--accent); font-weight: 700; }
+    .mtabs button .ico { display: block; font-size: 20px; line-height: 1.1; }
+    .mtabs .n { position: absolute; top: 4px; left: calc(50% + 10px); background: var(--del); color: #fff; border-radius: 9px; font-size: 11px; padding: 0 5px; min-width: 18px; }
+    .mtabs .n:empty { display: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>마장 재고 현황</h1>
+  <span class="sub" id="sub">선택출고 재고집계</span>
+  <span class="ext" id="ext" title="눌러서 복사"></span>
+  <div class="status"><span class="dot" id="dot"></span><span id="updated">불러오는 중…</span></div>
+</header>
+<div class="err" id="err"></div>
+<main>
+  <section class="kpis">
+    <div class="kpi"><div class="label">잔량 Box</div><div class="value" id="kBox">–</div></div>
+    <div class="kpi"><div class="label">잔량 중량</div><div class="value" id="kKg">–</div></div>
+    <div class="kpi"><div class="label">상품 수</div><div class="value" id="kProd">–</div></div>
+    <div class="kpi click" id="kpiToday" title="누르면 오늘 입고된 것만 보기"><div class="label">오늘 입고 건수 <span class="hint">눌러서 보기</span></div><div class="value" id="kRows">–</div><div class="kinds" id="kKinds"></div></div>
+    <div class="kpi"><div class="label">오늘 변경</div><div class="value" id="kEv">–</div></div>
+  </section>
+
+  <section class="panel stock">
+    <div class="toolbar">
+      <input type="search" id="q" placeholder="상품명, 입고처, 이력번호, B/L번호, 비고 검색" enterkeyhint="search">
+      <select id="origin"><option value="">원산지 전체</option></select>
+      <select id="msort" title="정렬">
+        <option value="">상품명순</option>
+        <option value="잔량Box:-1">잔량 Box 많은순</option>
+        <option value="잔량(Kg):-1">잔량 kg 많은순</option>
+        <option value="changedAt:-1">최근 변경순</option>
+        <option value="입고일자:-1">입고일자 최근순</option>
+      </select>
+      <div class="seg"><button id="vProd" class="on">상품별</button><button id="vRow">입고건별</button></div>
+      <label class="chk"><input type="checkbox" id="onlyStock" checked> 잔량 있는 것만</label>
+      <span class="chip" id="todayChip" title="오늘 입고 필터 해제"></span>
+      <span class="count" id="count"></span>
+    </div>
+    <div class="tablewrap"><table id="tbl"></table></div>
+    <div id="cards"></div>
+  </section>
+
+  <aside class="panel events">
+    <h2>오늘 변경 이력 <span id="evCount"></span></h2>
+    <div class="evlist" id="evlist"><div class="empty">아직 변경이 없습니다</div></div>
+  </aside>
+</main>
+
+<nav class="mtabs">
+  <button id="tStock" class="on"><span class="ico">▤</span>재고</button>
+  <button id="tEv"><span class="ico">↻</span>변경 이력<span class="n" id="tEvN"></span></button>
+</nav>
+
+<script>
+const POLL_MS = 20000;          // 20초마다 새 자료 확인
+const RECENT_MIN = 10;          // 최근 10분 안에 바뀐 줄 강조
+const SCHEDULE = { start: [5, 50], end: [17, 0] };
+const PAGE = 60;                // 모바일 카드 한 번에 보여줄 개수
+
+let data = null, lastUpdated = null, seenEvents = 0;
+const state = { view: 'prod', q: '', origin: '', onlyStock: true, todayOnly: false, todayKind: '',
+                sortKey: null, sortDir: 1, open: new Set(), limit: PAGE, tab: 'stock' };
+
+const $ = id => document.getElementById(id);
+const mq = window.matchMedia('(max-width: 760px)');
+const isMobile = () => mq.matches;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = s => { const v = parseFloat(String(s ?? '').replace(/,/g, '')); return isNaN(v) ? 0 : v; };
+const fmt = (v, d = 0) => v.toLocaleString('ko-KR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const numCell = (v, d) => `<td class="num${v < 0 ? ' neg' : ''}">${fmt(v, d)}</td>`;
+const numSpan = (v, d) => `<span class="${v < 0 ? 'neg' : ''}">${fmt(v, d)}</span>`;
+const parseTime = s => s ? new Date(s.replace(' ', 'T')) : null;
+const isRecent = s => { const t = parseTime(s); return t && (Date.now() - t.getTime()) < RECENT_MIN * 60000; };
+const hasStock = r => num(r['잔량Box']) !== 0 || num(r['잔량(Kg)']) !== 0;
+const todayStr = () => data ? data.date.replace(/-/g, '.') : '';
+const NUM_KEYS = ['건수', '입고Box', '입고(Kg)', '잔량Box', '잔량(Kg)'];
+
+function inSchedule(d = new Date()) {
+  const day = d.getDay(), m = d.getHours() * 60 + d.getMinutes();
+  return day >= 1 && day <= 5 && m >= SCHEDULE.start[0] * 60 + SCHEDULE.start[1] && m <= SCHEDULE.end[0] * 60 + SCHEDULE.end[1];
+}
+
+async function load() {
+  try {
+    const res = await fetch('data.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const d = await res.json();
+    $('err').style.display = 'none';
+    if (d.updated !== lastUpdated) {
+      const first = !data;
+      if (first) seenEvents = (d.events || []).length;   // 처음 열 때 이미 있던 이력은 '본 것'으로
+      data = d; lastUpdated = d.updated; renderAll();
+      const tq = first ? new URLSearchParams(location.search).get('today') : null;   // ?today=1 / ?today=매입 / ?today=이동
+      if (tq) setTodayOnly(true, tq === '1' ? '' : tq);
+    }
+  } catch (e) {
+    $('err').textContent = '자료를 불러오지 못했습니다: ' + e.message;
+    $('err').style.display = 'block';
+  }
+  renderStatus();
+}
+
+function renderStatus() {
+  if (!data) return;
+  const ageMin = (Date.now() - parseTime(data.updated).getTime()) / 60000;
+  let cls = 'ok', note = '';
+  if (inSchedule()) {
+    if (ageMin > 5) { cls = 'bad'; note = ` · ${Math.floor(ageMin)}분째 갱신 안 됨`; }
+    else if (ageMin > 2.5) { cls = 'late'; note = ' · 갱신 지연'; }
+  } else { cls = 'late'; note = ' · 갱신 시간 외(평일 05:50~17:00)'; }
+  $('dot').className = 'dot ' + cls;
+  $('updated').textContent = `마지막 갱신 ${isMobile() ? data.updated.slice(5, 16) : data.updated}${note}`;
+}
+
+function renderAll() {
+  $('sub').textContent = `선택출고 재고집계 · 본지점 ${data.branch}`;
+  const rows = data.rows;
+  $('kBox').innerHTML = fmt(data.totals.box) + '<small>Box</small>';
+  $('kKg').innerHTML = fmt(data.totals.kg, isMobile() ? 0 : 2) + '<small>kg</small>';
+  $('kProd').textContent = fmt(new Set(rows.filter(hasStock).map(r => r['상품명'] + '\u0001' + r['원산지'] + '\u0001' + r['등급'])).size);
+  $('kEv').textContent = fmt((data.events || []).length);
+
+  const todayIn = rows.filter(r => String(r['입고일자']).trim() === todayStr());
+  $('kRows').innerHTML = fmt(todayIn.length) + '<small>건 · ' + fmt(todayIn.reduce((s, r) => s + num(r['입고Box']), 0)) + ' Box</small>';
+  const kinds = new Map();
+  for (const r of todayIn) {
+    const k = String(r['구분'] || '기타').trim();
+    if (!kinds.has(k)) kinds.set(k, { n: 0, box: 0 });
+    const v = kinds.get(k); v.n++; v.box += num(r['입고Box']);
+  }
+  const order = ['매입', '이동'];
+  for (const k of order) if (!kinds.has(k)) kinds.set(k, { n: 0, box: 0 });   // 매입/이동은 0건이어도 표시
+  const kl = [...new Set([...order, ...[...kinds.keys()].sort((a, b) => a.localeCompare(b, 'ko'))])];
+  $('kKinds').innerHTML = kl.map(k => {
+    const v = kinds.get(k);
+    return `<button data-kind="${esc(k)}" class="${state.todayOnly && state.todayKind === k ? 'on' : ''}" title="오늘 ${esc(k)}만 보기">${esc(k)} <b>${fmt(v.n)}</b>건 <span>${fmt(v.box)} Box</span></button>`;
+  }).join('');
+
+  const sel = $('origin'), cur = state.origin;
+  const origins = [...new Set(rows.map(r => r['원산지']).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko'));
+  sel.innerHTML = '<option value="">원산지 전체</option>' + origins.map(o => `<option${o === cur ? ' selected' : ''}>${esc(o)}</option>`).join('');
+  renderTable();
+  renderEvents();
+}
+
+function filtered() {
+  const q = state.q.trim().toLowerCase();
+  return data.rows.filter(r => {
+    if (state.todayOnly && String(r['입고일자']).trim() !== todayStr()) return false;
+    if (state.todayOnly && state.todayKind && String(r['구분'] || '기타').trim() !== state.todayKind) return false;
+    if (state.onlyStock && !hasStock(r)) return false;
+    if (state.origin && r['원산지'] !== state.origin) return false;
+    if (q) {
+      const hay = [r['상품명'], r['입고처명'], r['이력번호'], r['B/L번호'], r['비고'], r['참고'], r['원산지'], r['등급']].join(' ').toLowerCase();
+      if (!q.split(/\s+/).every(w => hay.includes(w))) return false;
+    }
+    return true;
+  });
+}
+
+function sortBy(list, key) {
+  if (!key) return list;
+  const isNum = NUM_KEYS.includes(key);
+  return list.slice().sort((a, b) => {
+    const x = a[key], y = b[key];
+    const c = isNum ? num(x) - num(y) : String(x ?? '').localeCompare(String(y ?? ''), 'ko');
+    return c * state.sortDir;
+  });
+}
+
+function groupRows(list) {
+  const groups = new Map();
+  for (const r of list) {
+    const k = r['상품명'] + '\u0001' + r['원산지'] + '\u0001' + r['등급'];
+    if (!groups.has(k)) groups.set(k, { key: k, 상품명: r['상품명'], 원산지: r['원산지'], 등급: r['등급'], 건수: 0, 잔량Box: 0, '잔량(Kg)': 0, changedAt: '', 입고일자: '', rows: [] });
+    const g = groups.get(k);
+    g.건수++; g.잔량Box += num(r['잔량Box']); g['잔량(Kg)'] += num(r['잔량(Kg)']); g.rows.push(r);
+    if (r.changedAt && r.changedAt > g.changedAt) g.changedAt = r.changedAt;
+    if (String(r['입고일자']) > g.입고일자) g.입고일자 = String(r['입고일자']);
+  }
+  const gl = [...groups.values()];
+  return state.sortKey ? sortBy(gl, state.sortKey) : gl.sort((a, b) => a.상품명.localeCompare(b.상품명, 'ko'));
+}
+
+function th(label, key) {
+  const isNum = NUM_KEYS.includes(key);
+  const arrow = state.sortKey === key ? `<span class="arrow">${state.sortDir > 0 ? ' ▲' : ' ▼'}</span>` : '';
+  return `<th class="${isNum ? 'num' : ''}" data-key="${esc(key)}">${esc(label)}${arrow}</th>`;
+}
+
+const DETAIL_COLS = [
+  ['입고일자', '입고일자'], ['구분', '구분'], ['입고처명', '입고처'], ['입고Box', '입고 Box', 0], ['입고(Kg)', '입고 kg', 2],
+  ['잔량Box', '잔량 Box', 0], ['잔량(Kg)', '잔량 kg', 2], ['이력번호', '이력번호'], ['B/L번호', 'B/L번호'], ['비고', '비고'], ['참고', '참고']
+];
+const detailCells = r => DETAIL_COLS.map(([k, , d]) => d !== undefined ? numCell(num(r[k]), d) : `<td>${esc(r[k])}</td>`).join('');
+
+function renderTable() {
+  const list = filtered();
+  let summary;
+  if (state.view === 'prod') {
+    const gl = groupRows(list);
+    const box = gl.reduce((s, g) => s + g.잔량Box, 0), kg = gl.reduce((s, g) => s + g['잔량(Kg)'], 0);
+    summary = `${fmt(gl.length)}개 상품 · ${fmt(list.length)}건 · ${fmt(box)} Box · ${fmt(kg, 2)} kg`;
+    isMobile() ? renderCardsProd(gl) : renderTableProd(gl);
+  } else {
+    const rows = state.sortKey ? sortBy(list, state.sortKey) : list;
+    const box = rows.reduce((s, r) => s + num(r['잔량Box']), 0), kg = rows.reduce((s, r) => s + num(r['잔량(Kg)']), 0);
+    summary = `${fmt(rows.length)}건 · ${fmt(box)} Box · ${fmt(kg, 2)} kg`;
+    isMobile() ? renderCardsRow(rows) : renderTableRow(rows);
+  }
+  $('count').textContent = summary;
+}
+
+function renderTableProd(gl) {
+  let h = '<thead><tr>' + th('상품명', '상품명') + th('원산지', '원산지') + th('등급', '등급') + th('건수', '건수')
+        + th('잔량 Box', '잔량Box') + th('잔량 kg', '잔량(Kg)') + th('최근 변경', 'changedAt') + '</tr></thead><tbody>';
+  for (const g of gl) {
+    const open = state.open.has(g.key);
+    h += `<tr class="group${open ? ' open' : ''}${isRecent(g.changedAt) ? ' recent' : ''}" data-g="${esc(g.key)}">
+      <td>${esc(g.상품명)}</td><td>${esc(g.원산지)}</td><td>${esc(g.등급)}</td>${numCell(g.건수, 0)}${numCell(g.잔량Box, 0)}${numCell(g['잔량(Kg)'], 2)}
+      <td>${g.changedAt ? esc(g.changedAt.slice(11, 16)) : ''}</td></tr>`;
+    if (open) {
+      h += `<tr class="detail"><td colspan="7" style="padding:0"><table><thead><tr>${DETAIL_COLS.map(([, l, d]) => `<th class="${d !== undefined ? 'num' : ''}" style="position:static">${l}</th>`).join('')}</tr></thead><tbody>`;
+      for (const r of g.rows.slice().sort((a, b) => String(a['입고일자']).localeCompare(String(b['입고일자'])))) {
+        h += `<tr class="detail${isRecent(r.changedAt) ? ' recent' : ''}">${detailCells(r)}</tr>`;
+      }
+      h += '</tbody></table></td></tr>';
+    }
+  }
+  if (!gl.length) h += '<tr><td colspan="7" class="empty">조건에 맞는 자료가 없습니다</td></tr>';
+  $('tbl').innerHTML = h + '</tbody>';
+}
+
+function renderTableRow(rows) {
+  let h = '<thead><tr>' + th('상품명', '상품명') + th('원산지', '원산지') + th('등급', '등급')
+        + DETAIL_COLS.map(([k, l]) => th(l, k)).join('') + '</tr></thead><tbody>';
+  for (const r of rows) {
+    h += `<tr class="${isRecent(r.changedAt) ? 'recent' : ''}"><td>${esc(r['상품명'])}</td><td>${esc(r['원산지'])}</td><td>${esc(r['등급'])}</td>${detailCells(r)}</tr>`;
+  }
+  if (!rows.length) h += `<tr><td colspan="${3 + DETAIL_COLS.length}" class="empty">조건에 맞는 자료가 없습니다</td></tr>`;
+  $('tbl').innerHTML = h + '</tbody>';
+}
+
+// ---- 모바일 카드 ----
+function rowCard(r, withName) {
+  const ids = [r['이력번호'] && '이력 ' + r['이력번호'], r['B/L번호'] && 'B/L ' + r['B/L번호'], r['비고'], r['참고']].filter(Boolean).map(esc).join(' · ');
+  return `<div class="card${isRecent(r.changedAt) ? ' recent' : ''}">
+    <div class="top">
+      <div style="min-width:0">
+        ${withName ? `<div class="name">${esc(r['상품명'])}</div>` : ''}
+        <div class="meta">${withName ? esc([r['원산지'], r['등급']].filter(Boolean).join(' · ')) + '<br>' : ''}${esc(r['입고일자'])} · ${esc(r['구분'])} · ${esc(r['입고처명'])}</div>
+        <div class="meta">입고 ${numSpan(num(r['입고Box']), 0)} Box / ${numSpan(num(r['입고(Kg)']), 2)} kg</div>
+      </div>
+      <div class="qty"><b>${numSpan(num(r['잔량Box']), 0)}</b> Box<div>${numSpan(num(r['잔량(Kg)']), 2)} kg</div></div>
+    </div>
+    ${ids ? `<div class="ids">${ids}</div>` : ''}
+  </div>`;
+}
+
+function moreButton(total) {
+  return total > state.limit ? `<button class="more" id="moreBtn">더 보기 (${fmt(state.limit)} / ${fmt(total)})</button>` : '';
+}
+
+function renderCardsProd(gl) {
+  if (!gl.length) { $('cards').innerHTML = '<div class="empty">조건에 맞는 자료가 없습니다</div>'; return; }
+  let h = '';
+  for (const g of gl.slice(0, state.limit)) {
+    const open = state.open.has(g.key);
+    h += `<div class="card group${open ? ' open' : ''}${isRecent(g.changedAt) ? ' recent' : ''}" data-g="${esc(g.key)}">
+      <div class="top">
+        <div style="min-width:0">
+          <div class="name">${esc(g.상품명)}</div>
+          <div class="meta">${esc([g.원산지, g.등급].filter(Boolean).join(' · '))} · ${fmt(g.건수)}건${g.changedAt ? ' · 변경 ' + esc(g.changedAt.slice(11, 16)) : ''}</div>
+        </div>
+        <div class="qty"><b>${numSpan(g.잔량Box, 0)}</b> Box<div>${numSpan(g['잔량(Kg)'], 2)} kg</div></div>
+      </div>`;
+    if (open) {
+      h += '<div class="sub">' + g.rows.slice().sort((a, b) => String(b['입고일자']).localeCompare(String(a['입고일자']))).map(r => rowCard(r, false)).join('') + '</div>';
+    }
+    h += '</div>';
+  }
+  $('cards').innerHTML = h + moreButton(gl.length);
+}
+
+function renderCardsRow(rows) {
+  if (!rows.length) { $('cards').innerHTML = '<div class="empty">조건에 맞는 자료가 없습니다</div>'; return; }
+  $('cards').innerHTML = rows.slice(0, state.limit).map(r => rowCard(r, true)).join('') + moreButton(rows.length);
+}
+
+function renderEvents() {
+  const ev = (data.events || []).slice().reverse();
+  $('evCount').textContent = ev.length ? `${fmt(ev.length)}건` : '';
+  const unseen = Math.max(0, ev.length - seenEvents);
+  $('tEvN').textContent = state.tab === 'ev' ? '' : (unseen ? (unseen > 99 ? '99+' : unseen) : '');
+  if (!ev.length) { $('evlist').innerHTML = '<div class="empty">아직 변경이 없습니다</div>'; return; }
+  $('evlist').innerHTML = ev.map(e => `
+    <div class="ev">
+      <div class="t">${esc(String(e.time).slice(11, 19))} <span class="badge ${esc(e.kind)}">${esc(e.kind)}</span></div>
+      <div class="n">${esc(e.name)}</div>
+      <div class="d">${esc(e.inDate)} · ${esc(e.supplier)}${e.kind === '수정' ? '<br>' + esc(e.note) : ` · 잔량 ${esc(e.box)} Box / ${esc(e.kg)} kg`}</div>
+    </div>`).join('');
+}
+
+// ---- 조작 ----
+function resetPaging() { state.limit = PAGE; }
+function setView(v) {
+  state.view = v; state.sortKey = null; $('msort').value = ''; resetPaging();
+  $('vProd').classList.toggle('on', v === 'prod'); $('vRow').classList.toggle('on', v === 'row');
+}
+function setTodayOnly(on, kind = '') {
+  state.todayOnly = on;
+  state.todayKind = on ? kind : '';
+  $('kpiToday').classList.toggle('on', on);
+  $('todayChip').classList.toggle('on', on);
+  $('todayChip').textContent = on ? `오늘 입고만${kind ? ' (' + kind + ')' : ''} ✕` : '';
+  for (const b of $('kKinds').querySelectorAll('button')) b.classList.toggle('on', on && b.dataset.kind === kind);
+  if (on) setView('row');          // 오늘 입고는 입고건별로 바로 보이게
+  resetPaging();
+  renderTable();
+  if (on && isMobile()) document.querySelector('.stock').scrollIntoView({ behavior: 'smooth' });
+}
+function setTab(t) {
+  state.tab = t;
+  document.body.classList.toggle('tab-ev', t === 'ev');
+  $('tStock').classList.toggle('on', t === 'stock'); $('tEv').classList.toggle('on', t === 'ev');
+  if (t === 'ev' && data) { seenEvents = (data.events || []).length; $('tEvN').textContent = ''; }
+  window.scrollTo(0, 0);
+}
+
+$('kpiToday').addEventListener('click', e => {
+  const b = e.target.closest('button[data-kind]');
+  if (b) {                          // 매입/이동 버튼: 그 구분만 (다시 누르면 해제)
+    const k = b.dataset.kind;
+    (state.todayOnly && state.todayKind === k) ? setTodayOnly(false) : setTodayOnly(true, k);
+    return;
+  }
+  (state.todayOnly && !state.todayKind) ? setTodayOnly(false) : setTodayOnly(true);
+});
+$('todayChip').addEventListener('click', () => setTodayOnly(false));
+$('tbl').addEventListener('click', e => {
+  const h = e.target.closest('th[data-key]');
+  if (h) {
+    const k = h.dataset.key;
+    if (state.sortKey === k) state.sortDir = -state.sortDir; else { state.sortKey = k; state.sortDir = NUM_KEYS.includes(k) || k === 'changedAt' ? -1 : 1; }
+    renderTable(); return;
+  }
+  const g = e.target.closest('tr.group');
+  if (g) { const k = g.dataset.g; state.open.has(k) ? state.open.delete(k) : state.open.add(k); renderTable(); }
+});
+$('cards').addEventListener('click', e => {
+  if (e.target.closest('#moreBtn')) { state.limit += PAGE * 2; renderTable(); return; }
+  if (e.target.closest('.sub')) return;
+  const g = e.target.closest('.card.group');
+  if (g) { const k = g.dataset.g; state.open.has(k) ? state.open.delete(k) : state.open.add(k); renderTable(); }
+});
+$('msort').addEventListener('change', e => {
+  const [k, d] = e.target.value.split(':');
+  state.sortKey = k || null; state.sortDir = d ? Number(d) : 1; resetPaging(); renderTable();
+});
+let qTimer;
+$('q').addEventListener('input', e => { clearTimeout(qTimer); qTimer = setTimeout(() => { state.q = e.target.value; resetPaging(); renderTable(); }, 150); });
+$('origin').addEventListener('change', e => { state.origin = e.target.value; resetPaging(); renderTable(); });
+$('onlyStock').addEventListener('change', e => { state.onlyStock = e.target.checked; resetPaging(); renderAll(); });
+for (const [id, v] of [['vProd', 'prod'], ['vRow', 'row']]) $(id).addEventListener('click', () => { setView(v); renderTable(); });
+$('tStock').addEventListener('click', () => setTab('stock'));
+$('tEv').addEventListener('click', () => setTab('ev'));
+mq.addEventListener('change', () => { if (data) { renderAll(); renderStatus(); } });
+
+// 이 PC에서 열었을 때만 현재 외부 주소 표시 (외부에서는 서버가 응답하지 않음)
+async function loadTunnel() {
+  if (!['localhost', '127.0.0.1'].includes(location.hostname)) return;
+  try {
+    const t = (await (await fetch('local/tunnel?t=' + Date.now(), { cache: 'no-store' })).text()).trim();
+    const el = $('ext');
+    el.classList.toggle('on', !!t);
+    el.dataset.url = t;
+    el.textContent = t ? '외부 주소: ' + t : '';
+  } catch (e) {}
+}
+$('ext').addEventListener('click', async e => {
+  const u = e.currentTarget.dataset.url; if (!u) return;
+  try { await navigator.clipboard.writeText(u); e.currentTarget.textContent = '복사했습니다: ' + u; setTimeout(loadTunnel, 1500); } catch (err) {}
+});
+// 휴대폰 화면을 다시 켰을 때 바로 새로 불러오기
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+
+load();
+loadTunnel();
+setInterval(loadTunnel, 30000);
+setInterval(load, POLL_MS);
+setInterval(renderStatus, 15000);
+</script>
+</body>
+</html>
