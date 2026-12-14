@@ -55,6 +55,14 @@
   .kinds button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
   .kinds button.on span { color: #dfe7fb; }
 
+  .kpitoggle { border: 1px solid var(--line); background: #fff; color: var(--muted); border-radius: 6px; padding: 4px 10px; font-size: 13px; cursor: pointer; }
+  .kpitoggle:hover { border-color: var(--accent); color: var(--accent); }
+  body.kpi-off .kpis { display: none; }
+  @media (min-width: 761px) {   /* 휴대폰은 하단 탭으로 따로 보므로 제외 */
+    body.ev-off .events { display: none; }
+    body.ev-off main { grid-template-columns: minmax(0, 1fr); }
+  }
+
   /* ---------- 도구 모음 ---------- */
   .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 12px 14px; border-bottom: 1px solid var(--line); }
   .toolbar input[type=search] { flex: 1 1 260px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; min-width: 0; }
@@ -70,6 +78,7 @@
 
   /* ---------- 표 (PC) ---------- */
   .tablewrap { overflow: auto; max-height: calc(100vh - 290px); }
+  body.kpi-off .tablewrap { max-height: calc(100vh - 160px); }   /* 요약을 숨긴 만큼 표를 길게 */
   table { border-collapse: collapse; width: 100%; }
   th, td { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
   th { position: sticky; top: 0; background: #f0f2f5; font-weight: 600; cursor: pointer; user-select: none; z-index: 1; }
@@ -111,6 +120,7 @@
   .events h2 { font-size: 15px; margin: 0; padding: 12px 14px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; }
   .events h2 span { color: var(--muted); font-weight: 400; font-size: 13px; }
   .evlist { max-height: calc(100vh - 250px); overflow: auto; }
+  body.kpi-off .evlist { max-height: calc(100vh - 120px); }
   .ev { padding: 9px 14px; border-bottom: 1px solid var(--line); }
   .ev .t { color: var(--muted); font-size: 12px; }
   .ev .n { font-weight: 600; margin: 2px 0; }
@@ -148,7 +158,9 @@
     .count { width: 100%; margin-left: 0; font-size: 13px; }
     .tablewrap { display: none; }
     #cards { display: block; }
-    .evlist { max-height: none; }
+    .evlist, body.kpi-off .evlist { max-height: none; }
+    .kpitoggle { margin-left: auto; }
+    body.tab-ev .kpitoggle, #evToggle { display: none; }
     body:not(.tab-ev) .events { display: none; }
     body.tab-ev .stock, body.tab-ev .kpis { display: none; }
     .mtabs { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--panel);
@@ -165,12 +177,14 @@
 <header>
   <h1>마장 재고 현황</h1>
   <span class="sub" id="sub">선택출고 재고집계</span>
+  <button type="button" class="kpitoggle" id="kpiToggle" aria-controls="kpis" aria-expanded="true">요약 숨기기 ▴</button>
+  <button type="button" class="kpitoggle" id="evToggle" aria-controls="events" aria-expanded="true">변경 이력 숨기기 ▴</button>
   <span class="ext" id="ext" title="눌러서 복사"></span>
   <div class="status"><span class="dot" id="dot"></span><span id="updated">불러오는 중…</span></div>
 </header>
 <div class="err" id="err"></div>
 <main>
-  <section class="kpis">
+  <section class="kpis" id="kpis">
     <div class="kpi"><div class="label">잔량 Box</div><div class="value" id="kBox">–</div></div>
     <div class="kpi"><div class="label">잔량 중량</div><div class="value" id="kKg">–</div></div>
     <div class="kpi"><div class="label">상품 수</div><div class="value" id="kProd">–</div></div>
@@ -198,7 +212,7 @@
     <div id="cards"></div>
   </section>
 
-  <aside class="panel events">
+  <aside class="panel events" id="events">
     <h2>오늘 변경 이력 <span id="evCount"></span></h2>
     <div class="evlist" id="evlist"><div class="empty">아직 변경이 없습니다</div></div>
   </aside>
@@ -484,6 +498,24 @@ function setTab(t) {
   if (t === 'ev' && data) { seenEvents = (data.events || []).length; $('tEvN').textContent = ''; }
   window.scrollTo(0, 0);
 }
+
+// 요약 카드·변경 이력 숨기기/보이기 (이 기기에 기억)
+function setupToggle(btnId, cls, key, label) {
+  let off = false;
+  try { off = localStorage.getItem(key) === '1'; } catch (e) {}
+  const apply = () => {
+    document.body.classList.toggle(cls, off);
+    $(btnId).textContent = label + (off ? ' 보이기 ▾' : ' 숨기기 ▴');
+    $(btnId).setAttribute('aria-expanded', String(!off));
+  };
+  apply();
+  $(btnId).addEventListener('click', () => {
+    off = !off; apply();
+    try { localStorage.setItem(key, off ? '1' : '0'); } catch (e) {}
+  });
+}
+setupToggle('kpiToggle', 'kpi-off', 'kpiHidden', '요약');
+setupToggle('evToggle', 'ev-off', 'evHidden', '변경 이력');
 
 $('kpiToday').addEventListener('click', e => {
   const b = e.target.closest('button[data-kind]');
