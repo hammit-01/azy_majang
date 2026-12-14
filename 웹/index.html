@@ -58,10 +58,8 @@
   .kpitoggle { border: 1px solid var(--line); background: #fff; color: var(--muted); border-radius: 6px; padding: 4px 10px; font-size: 13px; cursor: pointer; }
   .kpitoggle:hover { border-color: var(--accent); color: var(--accent); }
   body.kpi-off .kpis { display: none; }
-  @media (min-width: 761px) {   /* 휴대폰은 하단 탭으로 따로 보므로 제외 */
-    body.ev-off .events { display: none; }
-    body.ev-off main { grid-template-columns: minmax(0, 1fr); }
-  }
+  body.ev-off .events { display: none; }
+  body.ev-off main { grid-template-columns: minmax(0, 1fr); }
 
   /* ---------- 도구 모음 ---------- */
   .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 12px 14px; border-bottom: 1px solid var(--line); }
@@ -159,8 +157,10 @@
     .tablewrap { display: none; }
     #cards { display: block; }
     .evlist, body.kpi-off .evlist { max-height: none; }
-    .kpitoggle { margin-left: auto; }
-    body.tab-ev .kpitoggle, #evToggle { display: none; }
+    .kpitoggle { padding: 5px 8px; font-size: 12px; }
+    .kpitoggle .wide { display: none; }              /* 좁은 화면: '이력 숨기기'처럼 짧게 */
+    #kpiToggle, body.tab-ev #evToggle { margin-left: auto; }
+    body.tab-ev #kpiToggle { display: none; }
     body:not(.tab-ev) .events { display: none; }
     body.tab-ev .stock, body.tab-ev .kpis { display: none; }
     .mtabs { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--panel);
@@ -170,6 +170,8 @@
     .mtabs button .ico { display: block; font-size: 20px; line-height: 1.1; }
     .mtabs .n { position: absolute; top: 4px; left: calc(50% + 10px); background: var(--del); color: #fff; border-radius: 9px; font-size: 11px; padding: 0 5px; min-width: 18px; }
     .mtabs .n:empty { display: none; }
+    body.ev-off .mtabs { display: none; }            /* 이력을 숨기면 하단 탭도 필요 없음 */
+    body.ev-off { padding-bottom: env(safe-area-inset-bottom); }
   }
 </style>
 </head>
@@ -177,8 +179,8 @@
 <header>
   <h1>마장 재고 현황</h1>
   <span class="sub" id="sub">선택출고 재고집계</span>
-  <button type="button" class="kpitoggle" id="kpiToggle" aria-controls="kpis" aria-expanded="true">요약 숨기기 ▴</button>
-  <button type="button" class="kpitoggle" id="evToggle" aria-controls="events" aria-expanded="true">변경 이력 숨기기 ▴</button>
+  <button type="button" class="kpitoggle" id="kpiToggle" aria-controls="kpis" aria-expanded="true">요약 숨기기<span class="wide"> ▴</span></button>
+  <button type="button" class="kpitoggle" id="evToggle" aria-controls="events" aria-expanded="true"><span class="wide">변경 </span>이력 숨기기<span class="wide"> ▴</span></button>
   <span class="ext" id="ext" title="눌러서 복사"></span>
   <div class="status"><span class="dot" id="dot"></span><span id="updated">불러오는 중…</span></div>
 </header>
@@ -505,17 +507,18 @@ function setupToggle(btnId, cls, key, label) {
   try { off = localStorage.getItem(key) === '1'; } catch (e) {}
   const apply = () => {
     document.body.classList.toggle(cls, off);
-    $(btnId).textContent = label + (off ? ' 보이기 ▾' : ' 숨기기 ▴');
+    $(btnId).innerHTML = label + (off ? ' 보이기<span class="wide"> ▾</span>' : ' 숨기기<span class="wide"> ▴</span>');
     $(btnId).setAttribute('aria-expanded', String(!off));
   };
   apply();
   $(btnId).addEventListener('click', () => {
     off = !off; apply();
     try { localStorage.setItem(key, off ? '1' : '0'); } catch (e) {}
+    if (cls === 'ev-off' && off && state.tab === 'ev') setTab('stock');   // 휴대폰 이력 탭에서 숨기면 재고로
   });
 }
 setupToggle('kpiToggle', 'kpi-off', 'kpiHidden', '요약');
-setupToggle('evToggle', 'ev-off', 'evHidden', '변경 이력');
+setupToggle('evToggle', 'ev-off', 'evHidden', '<span class="wide">변경 </span>이력');
 
 $('kpiToday').addEventListener('click', e => {
   const b = e.target.closest('button[data-kind]');
