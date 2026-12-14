@@ -57,6 +57,8 @@
 
   .kpitoggle { border: 1px solid var(--line); background: #fff; color: var(--muted); border-radius: 6px; padding: 4px 10px; font-size: 13px; cursor: pointer; }
   .kpitoggle:hover { border-color: var(--accent); color: var(--accent); }
+  .wh { background: var(--accent); color: #fff; border: 1px solid var(--accent); border-radius: 6px; padding: 4px 12px; font-size: 13px; text-decoration: none; white-space: nowrap; }
+  .wh:hover { filter: brightness(1.1); }
   body.kpi-off .kpis { display: none; }
   body.ev-off .events { display: none; }
   body.ev-off main { grid-template-columns: minmax(0, 1fr); }
@@ -112,7 +114,6 @@
   .card .sub .card { padding: 8px 10px; border-bottom: 1px dashed var(--line); }
   .card .sub .card:last-child { border-bottom: 0; }
   .card .ids { color: var(--muted); font-size: 12px; margin-top: 4px; overflow-wrap: anywhere; }
-  .more { display: block; width: 100%; padding: 12px; border: 0; background: #f7f9fc; color: var(--accent); cursor: pointer; }
 
   /* ---------- 변경 이력 ---------- */
   .events h2 { font-size: 15px; margin: 0; padding: 12px 14px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; }
@@ -135,7 +136,8 @@
     header h1 { font-size: 18px; }
     header .sub { display: none; }
     .ext { display: none !important; }
-    .status { margin-left: 0; width: 100%; font-size: 12px; }
+    .status { margin-left: 0; flex: 1 1 60%; min-width: 0; font-size: 12px; order: 1; }
+    .wh { order: 2; padding: 4px 10px; font-size: 12px; }   /* 둘째 줄: 갱신 시각 오른쪽 */
     .err { padding: 10px 14px; }
     main { padding: 10px 10px 16px; gap: 10px; grid-template-columns: 1fr; }
     .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -179,6 +181,8 @@
 <header>
   <h1>마장 재고 현황</h1>
   <span class="sub" id="sub">선택출고 재고집계</span>
+  <!-- 창고 재고 사이트: trycloudflare 주소라 그쪽 터널이 다시 켜지면 바뀜 → 여기 href만 고치면 됨 -->
+  <a class="wh" id="whLink" href="https://causes-lions-patches-storm.trycloudflare.com/warehouse" target="_blank" rel="noopener noreferrer">창고 재고</a>
   <button type="button" class="kpitoggle" id="kpiToggle" aria-controls="kpis" aria-expanded="true">요약 숨기기<span class="wide"> ▴</span></button>
   <button type="button" class="kpitoggle" id="evToggle" aria-controls="events" aria-expanded="true"><span class="wide">변경 </span>이력 숨기기<span class="wide"> ▴</span></button>
   <span class="ext" id="ext" title="눌러서 복사"></span>
@@ -229,11 +233,10 @@
 const POLL_MS = 20000;          // 20초마다 새 자료 확인
 const RECENT_MIN = 10;          // 최근 10분 안에 바뀐 줄 강조
 const SCHEDULE = { start: [5, 50], end: [17, 0] };
-const PAGE = 60;                // 모바일 카드 한 번에 보여줄 개수
 
 let data = null, lastUpdated = null, seenEvents = 0;
 const state = { view: 'prod', q: '', origin: '', onlyStock: true, todayOnly: false, todayKind: '',
-                sortKey: null, sortDir: 1, open: new Set(), limit: PAGE, tab: 'stock' };
+                sortKey: null, sortDir: 1, open: new Set(), tab: 'stock' };
 
 const $ = id => document.getElementById(id);
 const mq = window.matchMedia('(max-width: 760px)');
@@ -281,7 +284,7 @@ function renderStatus() {
   if (inSchedule()) {
     if (ageMin > 5) { cls = 'bad'; note = ` · ${Math.floor(ageMin)}분째 갱신 안 됨`; }
     else if (ageMin > 2.5) { cls = 'late'; note = ' · 갱신 지연'; }
-  } else { cls = 'late'; note = ' · 갱신 시간 외(평일 05:50~17:00)'; }
+  } else { cls = 'late'; note = isMobile() ? ' · 갱신 시간 외' : ' · 갱신 시간 외(평일 05:50~17:00)'; }
   $('dot').className = 'dot ' + cls;
   $('updated').textContent = `마지막 갱신 ${isMobile() ? data.updated.slice(5, 16) : data.updated}${note}`;
 }
@@ -431,14 +434,10 @@ function rowCard(r, withName) {
   </div>`;
 }
 
-function moreButton(total) {
-  return total > state.limit ? `<button class="more" id="moreBtn">더 보기 (${fmt(state.limit)} / ${fmt(total)})</button>` : '';
-}
-
 function renderCardsProd(gl) {
   if (!gl.length) { $('cards').innerHTML = '<div class="empty">조건에 맞는 자료가 없습니다</div>'; return; }
   let h = '';
-  for (const g of gl.slice(0, state.limit)) {
+  for (const g of gl) {
     const open = state.open.has(g.key);
     h += `<div class="card group${open ? ' open' : ''}${isRecent(g.changedAt) ? ' recent' : ''}" data-g="${esc(g.key)}">
       <div class="top">
@@ -453,12 +452,12 @@ function renderCardsProd(gl) {
     }
     h += '</div>';
   }
-  $('cards').innerHTML = h + moreButton(gl.length);
+  $('cards').innerHTML = h;
 }
 
 function renderCardsRow(rows) {
   if (!rows.length) { $('cards').innerHTML = '<div class="empty">조건에 맞는 자료가 없습니다</div>'; return; }
-  $('cards').innerHTML = rows.slice(0, state.limit).map(r => rowCard(r, true)).join('') + moreButton(rows.length);
+  $('cards').innerHTML = rows.map(r => rowCard(r, true)).join('');
 }
 
 function renderEvents() {
@@ -476,9 +475,8 @@ function renderEvents() {
 }
 
 // ---- 조작 ----
-function resetPaging() { state.limit = PAGE; }
 function setView(v) {
-  state.view = v; state.sortKey = null; $('msort').value = ''; resetPaging();
+  state.view = v; state.sortKey = null; $('msort').value = '';
   $('vProd').classList.toggle('on', v === 'prod'); $('vRow').classList.toggle('on', v === 'row');
 }
 function setTodayOnly(on, kind = '') {
@@ -489,7 +487,6 @@ function setTodayOnly(on, kind = '') {
   $('todayChip').textContent = on ? `오늘 입고만${kind ? ' (' + kind + ')' : ''} ✕` : '';
   for (const b of $('kKinds').querySelectorAll('button')) b.classList.toggle('on', on && b.dataset.kind === kind);
   if (on) setView('row');          // 오늘 입고는 입고건별로 바로 보이게
-  resetPaging();
   renderTable();
   if (on && isMobile()) document.querySelector('.stock').scrollIntoView({ behavior: 'smooth' });
 }
@@ -541,19 +538,18 @@ $('tbl').addEventListener('click', e => {
   if (g) { const k = g.dataset.g; state.open.has(k) ? state.open.delete(k) : state.open.add(k); renderTable(); }
 });
 $('cards').addEventListener('click', e => {
-  if (e.target.closest('#moreBtn')) { state.limit += PAGE * 2; renderTable(); return; }
   if (e.target.closest('.sub')) return;
   const g = e.target.closest('.card.group');
   if (g) { const k = g.dataset.g; state.open.has(k) ? state.open.delete(k) : state.open.add(k); renderTable(); }
 });
 $('msort').addEventListener('change', e => {
   const [k, d] = e.target.value.split(':');
-  state.sortKey = k || null; state.sortDir = d ? Number(d) : 1; resetPaging(); renderTable();
+  state.sortKey = k || null; state.sortDir = d ? Number(d) : 1; renderTable();
 });
 let qTimer;
-$('q').addEventListener('input', e => { clearTimeout(qTimer); qTimer = setTimeout(() => { state.q = e.target.value; resetPaging(); renderTable(); }, 150); });
-$('origin').addEventListener('change', e => { state.origin = e.target.value; resetPaging(); renderTable(); });
-$('onlyStock').addEventListener('change', e => { state.onlyStock = e.target.checked; resetPaging(); renderAll(); });
+$('q').addEventListener('input', e => { clearTimeout(qTimer); qTimer = setTimeout(() => { state.q = e.target.value; renderTable(); }, 150); });
+$('origin').addEventListener('change', e => { state.origin = e.target.value; renderTable(); });
+$('onlyStock').addEventListener('change', e => { state.onlyStock = e.target.checked; renderAll(); });
 for (const [id, v] of [['vProd', 'prod'], ['vRow', 'row']]) $(id).addEventListener('click', () => { setView(v); renderTable(); });
 $('tStock').addEventListener('click', () => setTab('stock'));
 $('tEv').addEventListener('click', () => setTab('ev'));
