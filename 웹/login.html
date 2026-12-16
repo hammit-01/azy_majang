@@ -17,6 +17,7 @@
   p { color: #6b7480; margin: 0 0 18px; font-size: 14px; }
   label { display: block; font-size: 14px; color: #6b7480; margin: 12px 0 6px; }
   input { width: 100%; padding: 12px; border: 1px solid #e3e6ea; border-radius: 8px; font: inherit; font-size: 16px; }
+  #pw { -webkit-text-security: disc; text-security: disc; }   /* 비밀번호 칸으로 인식되지 않게 type=text + 글자 가림 */
   input:focus { outline: 2px solid #2457c5; outline-offset: -1px; }
   button { width: 100%; margin-top: 18px; padding: 12px; border: 0; border-radius: 8px; background: #2457c5; color: #fff; font: inherit; font-size: 16px; cursor: pointer; }
   button:disabled { opacity: .6; }
@@ -24,13 +25,13 @@
 </style>
 </head>
 <body>
-<form id="f" autocomplete="on">
+<form id="f" autocomplete="off">
   <h1>마장 재고 현황</h1>
   <p>직원번호와 비밀번호로 로그인하세요.</p>
   <label for="id">직원번호</label>
-  <input id="id" name="username" inputmode="numeric" autocomplete="username" required autofocus>
+  <input id="id" name="mj-no" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" required autofocus>
   <label for="pw">비밀번호</label>
-  <input id="pw" name="password" type="password" inputmode="numeric" autocomplete="current-password" required>
+  <input id="pw" name="mj-pin" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" required>
   <button id="b">로그인</button>
   <div class="err" id="err" role="alert"></div>
 </form>
