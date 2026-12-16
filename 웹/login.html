@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="마장 재고">
+<title>마장 재고 현황 · 로그인</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
+         background: #f5f6f8; color: #1d2329; font-family: "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+  form { background: #fff; border: 1px solid #e3e6ea; border-radius: 12px; padding: 26px 24px; width: min(360px, 100%); }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p { color: #6b7480; margin: 0 0 18px; font-size: 14px; }
+  label { display: block; font-size: 14px; color: #6b7480; margin: 12px 0 6px; }
+  input { width: 100%; padding: 12px; border: 1px solid #e3e6ea; border-radius: 8px; font: inherit; font-size: 16px; }
+  input:focus { outline: 2px solid #2457c5; outline-offset: -1px; }
+  button { width: 100%; margin-top: 18px; padding: 12px; border: 0; border-radius: 8px; background: #2457c5; color: #fff; font: inherit; font-size: 16px; cursor: pointer; }
+  button:disabled { opacity: .6; }
+  .err { color: #c0392b; font-size: 14px; margin-top: 12px; min-height: 1.4em; }
+</style>
+</head>
+<body>
+<form id="f" autocomplete="on">
+  <h1>마장 재고 현황</h1>
+  <p>직원번호와 비밀번호로 로그인하세요.</p>
+  <label for="id">직원번호</label>
+  <input id="id" name="username" inputmode="numeric" autocomplete="username" required autofocus>
+  <label for="pw">비밀번호</label>
+  <input id="pw" name="password" type="password" inputmode="numeric" autocomplete="current-password" required>
+  <button id="b">로그인</button>
+  <div class="err" id="err" role="alert"></div>
+</form>
+<script>
+document.getElementById('f').addEventListener('submit', async e => {
+  e.preventDefault();
+  const b = document.getElementById('b'), err = document.getElementById('err');
+  b.disabled = true; err.textContent = '';
+  try {
+    const res = await fetch('api/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'fetch' },
+      body: JSON.stringify({ id: document.getElementById('id').value.trim(), pw: document.getElementById('pw').value })
+    });
+    const d = await res.json().catch(() => ({}));
+    if (res.ok) { location.replace('./'); return; }
+    err.textContent = d.error || '로그인하지 못했습니다 (' + res.status + ')';
+  } catch (e2) {
+    err.textContent = '서버에 연결하지 못했습니다';
+  }
+  b.disabled = false;
+});
+</script>
+</body>
+</html>

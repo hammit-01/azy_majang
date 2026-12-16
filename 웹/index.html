@@ -29,6 +29,8 @@
   .status { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--muted); }
   .dot { width: 10px; height: 10px; border-radius: 50%; background: #aaa; display: inline-block; flex: none; }
   .dot.ok { background: var(--new); } .dot.late { background: #e0a100; } .dot.bad { background: var(--del); }
+  .who { color: var(--text); }
+  .who:not(:empty)::before { content: "· "; color: var(--muted); }
   .err { background: var(--del-bg); color: var(--del); padding: 10px 24px; display: none; }
 
   /* ---------- 배치 ---------- */
@@ -126,6 +128,46 @@
   .ev .d { color: #444; font-size: 13px; word-break: break-all; }
   .empty { padding: 30px; text-align: center; color: var(--muted); }
 
+  /* ---------- 재고 알림 ---------- */
+  .an { background: var(--del); color: #fff; border-radius: 9px; font-size: 11px; padding: 0 5px; margin-left: 4px; }
+  .an:empty { display: none; }
+  #alertBtn.fire { border-color: var(--del); color: var(--del); }
+  .alertbar { background: var(--del-bg); color: var(--del); padding: 8px 24px; display: flex; gap: 6px 14px; align-items: flex-start; flex-wrap: wrap; }
+  .alertbar[hidden] { display: none; }
+  .alertbar ul { margin: 0; padding: 0; list-style: none; flex: 1 1 400px; cursor: pointer; }
+  .alertbar li { padding: 2px 0; }
+  .alertbar button { border: 1px solid var(--del); background: #fff; color: var(--del); border-radius: 6px; padding: 3px 10px; cursor: pointer; }
+  .bell { border: 0; background: none; cursor: pointer; padding: 0 4px; font-size: 14px; line-height: 1; filter: grayscale(1); opacity: .35; }
+  .bell:hover { opacity: .8; }
+  .bell.set { filter: none; opacity: 1; }
+  .bell.fire { filter: none; opacity: 1; background: var(--del-bg); border-radius: 6px; }
+  td.bc, th.bc { width: 34px; text-align: center; padding-left: 4px; padding-right: 4px; cursor: default; }
+  .card .bell { font-size: 18px; padding: 2px 0 2px 8px; flex: none; }
+  .myalerts { display: none; }
+  .modal { position: fixed; inset: 0; background: rgba(20, 25, 35, .45); z-index: 20; display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .modal[hidden] { display: none; }
+  .dlg { background: var(--panel); border-radius: 12px; width: min(560px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 18px 20px; box-shadow: 0 10px 40px rgba(0, 0, 0, .25); }
+  :is(.dlg, #alPage) h3 { margin: 0 0 4px; font-size: 17px; }
+  :is(.dlg, #alPage) .note { color: var(--muted); font-size: 13px; margin: 2px 0 12px; line-height: 1.5; }
+  :is(.dlg, #alPage) .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 10px 0; }
+  :is(.dlg, #alPage) input, .dlg select { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; min-width: 0; }
+  :is(.dlg, #alPage) input[type=search] { flex: 1 1 180px; }
+  :is(.dlg, #alPage) input[type=number] { width: 110px; }
+  :is(.dlg, #alPage) .btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; flex-wrap: wrap; }
+  :is(.dlg, #alPage) button { border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 8px 14px; cursor: pointer; color: var(--text); }
+  :is(.dlg, #alPage) button.pri { background: var(--accent); border-color: var(--accent); color: #fff; }
+  :is(.dlg, #alPage) button.danger { color: var(--del); border-color: var(--del-bg); margin-right: auto; }
+  :is(.dlg, #alPage) .cur { font-size: 15px; margin: 8px 0; }
+  .rl { border-top: 1px solid var(--line); margin-top: 12px; }
+  .ri { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .ri .tx { flex: 1; min-width: 0; }
+  .ri .nm { font-weight: 600; overflow-wrap: anywhere; }
+  .ri .sb { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+  .ri .vl { font-size: 13px; margin-top: 2px; }
+  .ri.fire .vl { color: var(--del); font-weight: 600; }
+  .ri button { padding: 5px 10px; font-size: 13px; }
+  .tag { display: inline-block; font-size: 11px; border-radius: 4px; padding: 0 5px; margin-right: 4px; background: var(--accent-bg); color: var(--accent); font-weight: 400; vertical-align: 1px; }
+
   /* ---------- 모바일 하단 탭 ---------- */
   .mtabs { display: none; }
 
@@ -136,8 +178,13 @@
     header h1 { font-size: 18px; }
     header .sub { display: none; }
     .ext { display: none !important; }
-    .status { margin-left: 0; flex: 1 1 60%; min-width: 0; font-size: 12px; order: 1; }
+    .status { margin-left: 0; flex: 1 1 auto; min-width: 0; font-size: 12px; order: 1; }
     .wh { order: 2; padding: 4px 10px; font-size: 12px; }   /* 둘째 줄: 갱신 시각 오른쪽 */
+    #alertBtn { display: none; }                     /* 휴대폰은 하단 '나의 알림' 탭 */
+    #logoutBtn { order: 2; padding: 4px 8px; }
+    .who { display: none; }
+    .alertbar { padding: 8px 14px; font-size: 14px; }
+    .dlg { padding: 16px; }
     .err { padding: 10px 14px; }
     main { padding: 10px 10px 16px; gap: 10px; grid-template-columns: 1fr; }
     .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -162,7 +209,7 @@
     .kpitoggle { padding: 5px 8px; font-size: 12px; }
     .kpitoggle .wide { display: none; }              /* 좁은 화면: '이력 숨기기'처럼 짧게 */
     #kpiToggle, body.tab-ev #evToggle { margin-left: auto; }
-    body.tab-ev #kpiToggle { display: none; }
+    body.tab-ev #kpiToggle, body.tab-al #kpiToggle, body.tab-al #evToggle { display: none; }
     body:not(.tab-ev) .events { display: none; }
     body.tab-ev .stock, body.tab-ev .kpis { display: none; }
     .mtabs { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--panel);
@@ -172,8 +219,9 @@
     .mtabs button .ico { display: block; font-size: 20px; line-height: 1.1; }
     .mtabs .n { position: absolute; top: 4px; left: calc(50% + 10px); background: var(--del); color: #fff; border-radius: 9px; font-size: 11px; padding: 0 5px; min-width: 18px; }
     .mtabs .n:empty { display: none; }
-    body.ev-off .mtabs { display: none; }            /* 이력을 숨기면 하단 탭도 필요 없음 */
-    body.ev-off { padding-bottom: env(safe-area-inset-bottom); }
+    body.ev-off #tEv { display: none; }              /* 이력을 숨기면 이력 탭도 숨김 */
+    body.tab-al .stock, body.tab-al .kpis { display: none; }
+    body.tab-al .myalerts { display: block; padding: 14px; }
   }
 </style>
 </head>
@@ -183,12 +231,15 @@
   <span class="sub" id="sub">선택출고 재고집계</span>
   <!-- 창고 재고 사이트: trycloudflare 주소라 그쪽 터널이 다시 켜지면 바뀜 → 여기 href만 고치면 됨 -->
   <a class="wh" id="whLink" href="https://causes-lions-patches-storm.trycloudflare.com/warehouse" target="_blank" rel="noopener noreferrer">창고 재고</a>
+  <button type="button" class="kpitoggle" id="alertBtn" title="나의 재고 알림" aria-label="나의 알림">🔔 나의 알림<span class="an" id="alertN"></span></button>
+  <button type="button" class="kpitoggle" id="logoutBtn" hidden>로그아웃</button>
   <button type="button" class="kpitoggle" id="kpiToggle" aria-controls="kpis" aria-expanded="true">요약 숨기기<span class="wide"> ▴</span></button>
   <button type="button" class="kpitoggle" id="evToggle" aria-controls="events" aria-expanded="true"><span class="wide">변경 </span>이력 숨기기<span class="wide"> ▴</span></button>
   <span class="ext" id="ext" title="눌러서 복사"></span>
-  <div class="status"><span class="dot" id="dot"></span><span id="updated">불러오는 중…</span></div>
+  <div class="status"><span class="dot" id="dot"></span><span id="updated">불러오는 중…</span><span class="who" id="who"></span></div>
 </header>
 <div class="err" id="err"></div>
+<div class="alertbar" id="alertbar" hidden><ul id="alertList" title="눌러서 알림 설정 보기"></ul><button type="button" id="alertClose">확인</button></div>
 <main>
   <section class="kpis" id="kpis">
     <div class="kpi"><div class="label">잔량 Box</div><div class="value" id="kBox">–</div></div>
@@ -218,15 +269,20 @@
     <div id="cards"></div>
   </section>
 
+  <section class="panel myalerts" id="myalerts"><div id="alPage"></div></section>
+
   <aside class="panel events" id="events">
     <h2>오늘 변경 이력 <span id="evCount"></span></h2>
     <div class="evlist" id="evlist"><div class="empty">아직 변경이 없습니다</div></div>
   </aside>
 </main>
 
+<div class="modal" id="modal" hidden><div class="dlg" role="dialog" aria-modal="true" id="dlg"></div></div>
+
 <nav class="mtabs">
   <button id="tStock" class="on"><span class="ico">▤</span>재고</button>
   <button id="tEv"><span class="ico">↻</span>변경 이력<span class="n" id="tEvN"></span></button>
+  <button id="tAl"><span class="ico">🔔</span>나의 알림<span class="n" id="tAlN"></span></button>
 </nav>
 
 <script>
@@ -246,11 +302,13 @@ const num = s => { const v = parseFloat(String(s ?? '').replace(/,/g, '')); retu
 const fmt = (v, d = 0) => v.toLocaleString('ko-KR', { minimumFractionDigits: d, maximumFractionDigits: d });
 const numCell = (v, d) => `<td class="num${v < 0 ? ' neg' : ''}">${fmt(v, d)}</td>`;
 const numSpan = (v, d) => `<span class="${v < 0 ? 'neg' : ''}">${fmt(v, d)}</span>`;
+// 'YYYY-MM-DD HH:MM:SS' → '12.15 09:45' (sec=true 면 초까지)
+const chgTime = (s, sec) => { s = String(s ?? ''); return s ? s.slice(5, 7) + '.' + s.slice(8, 10) + ' ' + s.slice(11, sec ? 19 : 16) : ''; };
 const parseTime = s => s ? new Date(s.replace(' ', 'T')) : null;
 const isRecent = s => { const t = parseTime(s); return t && (Date.now() - t.getTime()) < RECENT_MIN * 60000; };
 const hasStock = r => num(r['잔량Box']) !== 0 || num(r['잔량(Kg)']) !== 0;
 const todayStr = () => data ? data.date.replace(/-/g, '.') : '';
-const NUM_KEYS = ['건수', '입고Box', '입고(Kg)', '잔량Box', '잔량(Kg)'];
+const NUM_KEYS = ['건수', '입고Box', '입고(Kg)', '입고단가', '잔량Box', '잔량(Kg)'];
 
 function inSchedule(d = new Date()) {
   const day = d.getDay(), m = d.getHours() * 60 + d.getMinutes();
@@ -260,6 +318,7 @@ function inSchedule(d = new Date()) {
 async function load() {
   try {
     const res = await fetch('data.json?t=' + Date.now(), { cache: 'no-store' });
+    if (res.status === 401) { location.replace('login'); return; }
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const d = await res.json();
     $('err').style.display = 'none';
@@ -275,6 +334,7 @@ async function load() {
     $('err').style.display = 'block';
   }
   renderStatus();
+  try { if (await syncRules()) checkAlerts(); } catch (e) {}
 }
 
 function renderStatus() {
@@ -318,6 +378,7 @@ function renderAll() {
   sel.innerHTML = '<option value="">원산지 전체</option>' + origins.map(o => `<option${o === cur ? ' selected' : ''}>${esc(o)}</option>`).join('');
   renderTable();
   renderEvents();
+  checkAlerts();
 }
 
 function filtered() {
@@ -366,9 +427,10 @@ function th(label, key) {
 }
 
 const DETAIL_COLS = [
-  ['입고일자', '입고일자'], ['구분', '구분'], ['입고처명', '입고처'], ['입고Box', '입고 Box', 0], ['입고(Kg)', '입고 kg', 2],
-  ['잔량Box', '잔량 Box', 0], ['잔량(Kg)', '잔량 kg', 2], ['이력번호', '이력번호'], ['B/L번호', 'B/L번호'], ['비고', '비고'], ['참고', '참고']
+  ['입고일자', '입고일자'], ['구분', '구분'], ['입고처명', '입고처'], ['입고Box', '입고 Box', 0], ['입고(Kg)', '입고 kg', 2], ['입고단가', '입고단가', 0],
+  ['잔량Box', '잔량 Box', 0], ['잔량(Kg)', '잔량 kg', 2], ['이력번호', '이력번호'], ['B/L번호', 'B/L번호'], ['비고', '비고']
 ];
+const bellTd = (type, id) => `<td class="bc">${bellBtn(type, id)}</td>`;
 const detailCells = r => DETAIL_COLS.map(([k, , d]) => d !== undefined ? numCell(num(r[k]), d) : `<td>${esc(r[k])}</td>`).join('');
 
 function renderTable() {
@@ -390,45 +452,46 @@ function renderTable() {
 
 function renderTableProd(gl) {
   let h = '<thead><tr>' + th('상품명', '상품명') + th('원산지', '원산지') + th('등급', '등급') + th('건수', '건수')
-        + th('잔량 Box', '잔량Box') + th('잔량 kg', '잔량(Kg)') + th('최근 변경', 'changedAt') + '</tr></thead><tbody>';
+        + th('잔량 Box', '잔량Box') + th('잔량 kg', '잔량(Kg)') + th('최근 변경', 'changedAt') + '<th class="bc" title="재고 알림">알림</th></tr></thead><tbody>';
   for (const g of gl) {
     const open = state.open.has(g.key);
     h += `<tr class="group${open ? ' open' : ''}${isRecent(g.changedAt) ? ' recent' : ''}" data-g="${esc(g.key)}">
       <td>${esc(g.상품명)}</td><td>${esc(g.원산지)}</td><td>${esc(g.등급)}</td>${numCell(g.건수, 0)}${numCell(g.잔량Box, 0)}${numCell(g['잔량(Kg)'], 2)}
-      <td>${g.changedAt ? esc(g.changedAt.slice(11, 16)) : ''}</td></tr>`;
+      <td>${esc(chgTime(g.changedAt))}</td>${bellTd('group', g.key)}</tr>`;
     if (open) {
-      h += `<tr class="detail"><td colspan="7" style="padding:0"><table><thead><tr>${DETAIL_COLS.map(([, l, d]) => `<th class="${d !== undefined ? 'num' : ''}" style="position:static">${l}</th>`).join('')}</tr></thead><tbody>`;
+      h += `<tr class="detail"><td colspan="8" style="padding:0"><table><thead><tr>${DETAIL_COLS.map(([, l, d]) => `<th class="${d !== undefined ? 'num' : ''}" style="position:static">${l}</th>`).join('')}<th class="bc" style="position:static">알림</th></tr></thead><tbody>`;
       for (const r of g.rows.slice().sort((a, b) => String(a['입고일자']).localeCompare(String(b['입고일자'])))) {
-        h += `<tr class="detail${isRecent(r.changedAt) ? ' recent' : ''}">${detailCells(r)}</tr>`;
+        h += `<tr class="detail${isRecent(r.changedAt) ? ' recent' : ''}">${detailCells(r)}${bellTd('row', rowId(r))}</tr>`;
       }
       h += '</tbody></table></td></tr>';
     }
   }
-  if (!gl.length) h += '<tr><td colspan="7" class="empty">조건에 맞는 자료가 없습니다</td></tr>';
+  if (!gl.length) h += '<tr><td colspan="8" class="empty">조건에 맞는 자료가 없습니다</td></tr>';
   $('tbl').innerHTML = h + '</tbody>';
 }
 
 function renderTableRow(rows) {
   let h = '<thead><tr>' + th('상품명', '상품명') + th('원산지', '원산지') + th('등급', '등급')
-        + DETAIL_COLS.map(([k, l]) => th(l, k)).join('') + '</tr></thead><tbody>';
+        + DETAIL_COLS.map(([k, l]) => th(l, k)).join('') + '<th class="bc" title="재고 알림">알림</th></tr></thead><tbody>';
   for (const r of rows) {
-    h += `<tr class="${isRecent(r.changedAt) ? 'recent' : ''}"><td>${esc(r['상품명'])}</td><td>${esc(r['원산지'])}</td><td>${esc(r['등급'])}</td>${detailCells(r)}</tr>`;
+    h += `<tr class="${isRecent(r.changedAt) ? 'recent' : ''}"><td>${esc(r['상품명'])}</td><td>${esc(r['원산지'])}</td><td>${esc(r['등급'])}</td>${detailCells(r)}${bellTd('row', rowId(r))}</tr>`;
   }
-  if (!rows.length) h += `<tr><td colspan="${3 + DETAIL_COLS.length}" class="empty">조건에 맞는 자료가 없습니다</td></tr>`;
+  if (!rows.length) h += `<tr><td colspan="${4 + DETAIL_COLS.length}" class="empty">조건에 맞는 자료가 없습니다</td></tr>`;
   $('tbl').innerHTML = h + '</tbody>';
 }
 
 // ---- 모바일 카드 ----
 function rowCard(r, withName) {
-  const ids = [r['이력번호'] && '이력 ' + r['이력번호'], r['B/L번호'] && 'B/L ' + r['B/L번호'], r['비고'], r['참고']].filter(Boolean).map(esc).join(' · ');
+  const ids = [r['이력번호'] && '이력 ' + r['이력번호'], r['B/L번호'] && 'B/L ' + r['B/L번호'], r['비고']].filter(Boolean).map(esc).join(' · ');
   return `<div class="card${isRecent(r.changedAt) ? ' recent' : ''}">
     <div class="top">
       <div style="min-width:0">
         ${withName ? `<div class="name">${esc(r['상품명'])}</div>` : ''}
         <div class="meta">${withName ? esc([r['원산지'], r['등급']].filter(Boolean).join(' · ')) + '<br>' : ''}${esc(r['입고일자'])} · ${esc(r['구분'])} · ${esc(r['입고처명'])}</div>
-        <div class="meta">입고 ${numSpan(num(r['입고Box']), 0)} Box / ${numSpan(num(r['입고(Kg)']), 2)} kg</div>
+        <div class="meta">입고 ${numSpan(num(r['입고Box']), 0)} Box / ${numSpan(num(r['입고(Kg)']), 2)} kg${r['입고단가'] !== undefined && r['입고단가'] !== '' ? ' · 단가 ' + numSpan(num(r['입고단가']), 0) : ''}</div>
       </div>
       <div class="qty"><b>${numSpan(num(r['잔량Box']), 0)}</b> Box<div>${numSpan(num(r['잔량(Kg)']), 2)} kg</div></div>
+      ${bellBtn('row', rowId(r))}
     </div>
     ${ids ? `<div class="ids">${ids}</div>` : ''}
   </div>`;
@@ -443,9 +506,10 @@ function renderCardsProd(gl) {
       <div class="top">
         <div style="min-width:0">
           <div class="name">${esc(g.상품명)}</div>
-          <div class="meta">${esc([g.원산지, g.등급].filter(Boolean).join(' · '))} · ${fmt(g.건수)}건${g.changedAt ? ' · 변경 ' + esc(g.changedAt.slice(11, 16)) : ''}</div>
+          <div class="meta">${esc([g.원산지, g.등급].filter(Boolean).join(' · '))} · ${fmt(g.건수)}건${g.changedAt ? ' · 변경 ' + esc(chgTime(g.changedAt)) : ''}</div>
         </div>
         <div class="qty"><b>${numSpan(g.잔량Box, 0)}</b> Box<div>${numSpan(g['잔량(Kg)'], 2)} kg</div></div>
+        ${bellBtn('group', g.key)}
       </div>`;
     if (open) {
       h += '<div class="sub">' + g.rows.slice().sort((a, b) => String(b['입고일자']).localeCompare(String(a['입고일자']))).map(r => rowCard(r, false)).join('') + '</div>';
@@ -468,7 +532,7 @@ function renderEvents() {
   if (!ev.length) { $('evlist').innerHTML = '<div class="empty">아직 변경이 없습니다</div>'; return; }
   $('evlist').innerHTML = ev.map(e => `
     <div class="ev">
-      <div class="t">${esc(String(e.time).slice(11, 19))} <span class="badge ${esc(e.kind)}">${esc(e.kind)}</span></div>
+      <div class="t">${esc(chgTime(e.time, true))} <span class="badge ${esc(e.kind)}">${esc(e.kind)}</span></div>
       <div class="n">${esc(e.name)}</div>
       <div class="d">${esc(e.inDate)} · ${esc(e.supplier)}${e.kind === '수정' ? '<br>' + esc(e.note) : ` · 잔량 ${esc(e.box)} Box / ${esc(e.kg)} kg`}</div>
     </div>`).join('');
@@ -493,7 +557,9 @@ function setTodayOnly(on, kind = '') {
 function setTab(t) {
   state.tab = t;
   document.body.classList.toggle('tab-ev', t === 'ev');
-  $('tStock').classList.toggle('on', t === 'stock'); $('tEv').classList.toggle('on', t === 'ev');
+  document.body.classList.toggle('tab-al', t === 'al');
+  $('tStock').classList.toggle('on', t === 'stock'); $('tEv').classList.toggle('on', t === 'ev'); $('tAl').classList.toggle('on', t === 'al');
+  if (t === 'al') renderList();
   if (t === 'ev' && data) { seenEvents = (data.events || []).length; $('tEvN').textContent = ''; }
   window.scrollTo(0, 0);
 }
@@ -528,6 +594,7 @@ $('kpiToday').addEventListener('click', e => {
 });
 $('todayChip').addEventListener('click', () => setTodayOnly(false));
 $('tbl').addEventListener('click', e => {
+  if (onBell(e)) return;
   const h = e.target.closest('th[data-key]');
   if (h) {
     const k = h.dataset.key;
@@ -538,6 +605,7 @@ $('tbl').addEventListener('click', e => {
   if (g) { const k = g.dataset.g; state.open.has(k) ? state.open.delete(k) : state.open.add(k); renderTable(); }
 });
 $('cards').addEventListener('click', e => {
+  if (onBell(e)) return;
   if (e.target.closest('.sub')) return;
   const g = e.target.closest('.card.group');
   if (g) { const k = g.dataset.g; state.open.has(k) ? state.open.delete(k) : state.open.add(k); renderTable(); }
@@ -553,7 +621,314 @@ $('onlyStock').addEventListener('change', e => { state.onlyStock = e.target.chec
 for (const [id, v] of [['vProd', 'prod'], ['vRow', 'row']]) $(id).addEventListener('click', () => { setView(v); renderTable(); });
 $('tStock').addEventListener('click', () => setTab('stock'));
 $('tEv').addEventListener('click', () => setTab('ev'));
+$('tAl').addEventListener('click', () => setTab('al'));
 mq.addEventListener('change', () => { if (data) { renderAll(); renderStatus(); } });
+
+// ---- 재고 알림 (이 기기에 저장, 사이트를 열어 둔 동안 확인) ----
+//  입고건: 상품코드·입고일자·구분·입고처명·이력번호·B/L번호·비고가 같은 줄 (같은 값의 줄이 여럿이면 합계)
+//  상품:   상품명·원산지·등급이 같은 줄 합계
+//  키워드: 상품명·원산지·등급에 키워드(띄어쓰기로 여러 개면 모두)가 들어간 줄 합계
+//  잔량이 기준 이하로 떨어지는 순간 알림. 다시 기준 위로 올라가면 다음에 또 알림
+const ALERT_KEY = 'stockAlerts';
+const ROW_ID_KEYS = ['입고일자', '구분', '입고처명', '이력번호', 'B/L번호', '비고'];
+const codeOf = r => String(r['상품코드'] || String(r.Key || '').split('|')[0]).trim();
+const rowId = r => [codeOf(r), ...ROW_ID_KEYS.map(k => String(r[k] ?? '').trim())].join('\u0001');
+const groupId = r => r['상품명'] + '\u0001' + r['원산지'] + '\u0001' + r['등급'];
+const TYPE_NAME = { row: '입고건', group: '상품', kw: '키워드' };
+const unitName = u => u === 'kg' ? 'kg' : 'Box';
+const unitCol = u => u === 'kg' ? '잔량(Kg)' : '잔량Box';
+const fmtQ = (v, u) => fmt(v, u === 'kg' && v % 1 ? 2 : 0) + ' ' + unitName(u);
+//  로그인한 직원: 알림 설정은 서버(계정)에 저장해 PC·휴대폰이 같이 씀. 알린 상태(기준 이하/확인)는 기기마다 따로
+//  로그인 안 함(이 PC에서 localhost 로 열 때): 이 기기에만 저장
+let account = null, rules = [], lastDefs = null, putting = 0;
+const DEF_KEYS = ['id', 'type', 'target', 'unit', 'limit', 'label', 'sub'];
+const RUN_KEYS = ['below', 'ack', 'cur', 'n', 'at'];
+const pick = (o, keys) => Object.fromEntries(keys.filter(k => o && o[k] !== undefined).map(k => [k, o[k]]));
+const defsOf = list => JSON.stringify(list.map(x => pick(x, DEF_KEYS)));
+const stateKey = () => 'alertState:' + account.id;
+const readLocal = k => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v; } catch (e) { return null; } };
+async function api(url, method = 'GET', body) {
+  const res = await fetch(url + (method === 'GET' ? '?t=' + Date.now() : ''), {
+    method, cache: 'no-store',
+    headers: body === undefined ? { 'X-Requested-With': 'fetch' } : { 'Content-Type': 'application/json', 'X-Requested-With': 'fetch' },
+    body: body === undefined ? undefined : JSON.stringify(body)
+  });
+  if (res.status === 401 && account) { location.replace('login'); throw new Error('login'); }
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return res.json();
+}
+function saveRules() {
+  try {
+    if (!account) { localStorage.setItem(ALERT_KEY, JSON.stringify(rules)); return; }
+    localStorage.setItem(stateKey(), JSON.stringify(Object.fromEntries(rules.map(x => [x.id, pick(x, RUN_KEYS)]))));
+  } catch (e) {}
+  const d = defsOf(rules);
+  if (d === lastDefs) return;
+  lastDefs = d; putting++;
+  api('api/alerts', 'PUT', JSON.parse(d))
+    .catch(e => { lastDefs = null; $('err').textContent = '알림 설정을 저장하지 못했습니다: ' + e.message; $('err').style.display = 'block'; })
+    .finally(() => putting--);
+}
+// 다른 기기에서 바꾼 알림 설정 가져오기 (바뀌었으면 true)
+async function syncRules() {
+  if (!account || putting) return false;
+  const d = await api('api/alerts');
+  const s = defsOf(d.rules || []);
+  if (s === lastDefs || putting) return false;
+  const st = readLocal(stateKey()) || {};
+  const mem = new Map(rules.map(x => [x.id, x]));
+  rules = (d.rules || []).map(x => ({ ...x, ...pick(st[x.id], RUN_KEYS), ...pick(mem.get(x.id), RUN_KEYS) }));
+  lastDefs = s;
+  return true;
+}
+async function initAccount() {
+  try {
+    const res = await fetch('api/me?t=' + Date.now(), { cache: 'no-store' });
+    if (res.status === 401) { location.replace('login'); return false; }
+    if (res.ok) account = (await res.json()).user;
+  } catch (e) {}
+  if (account) {
+    try { await syncRules(); } catch (e) {}
+    const local = readLocal(ALERT_KEY);
+    if (lastDefs !== null && !rules.length && Array.isArray(local) && local.length) {   // 이 기기에만 있던 알림은 첫 로그인 때 계정으로 옮김
+      rules = local; saveRules();
+      try { localStorage.removeItem(ALERT_KEY); } catch (e) {}
+    }
+    $('who').textContent = account.name;
+    $('logoutBtn').hidden = false;
+  } else {
+    const local = readLocal(ALERT_KEY);
+    rules = Array.isArray(local) ? local : [];
+  }
+  return true;
+}
+async function logout() {
+  try { await api('api/logout', 'POST', {}); } catch (e) {}
+  location.replace('login');
+}
+const findRule = (type, target) => rules.find(x => x.type === type && x.target === target);
+
+function kwMatch(r, kw) {
+  const hay = [r['상품명'], r['원산지'], r['등급']].join(' ').toLowerCase();
+  return kw.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w));
+}
+function ruleRows(rule) {
+  if (!data) return [];
+  if (rule.type === 'row') return data.rows.filter(r => rowId(r) === rule.target);
+  if (rule.type === 'group') return data.rows.filter(r => groupId(r) === rule.target);
+  return data.rows.filter(r => kwMatch(r, rule.target));
+}
+function ruleInfo(rule) {
+  const rs = ruleRows(rule);
+  return { rows: rs, n: rs.length, v: rs.reduce((s, r) => s + num(r[unitCol(rule.unit)]), 0) };
+}
+// 이름·설명: 자료에서 찾고, 없으면(목록에서 사라진 경우) 저장해 둔 것
+function describe(type, target) {
+  if (type === 'kw') return { label: `'${target}' 포함`, sub: '상품명·원산지·등급에 포함된 것 합계' };
+  const r = data && data.rows.find(x => (type === 'row' ? rowId(x) : groupId(x)) === target);
+  if (!r) return null;
+  if (type === 'group') return { label: r['상품명'], sub: [r['원산지'], r['등급']].filter(Boolean).join(' · ') };
+  return { label: r['상품명'], sub: [r['원산지'], r['등급'], r['입고일자'], r['구분'], r['입고처명'], r['이력번호'] && '이력 ' + r['이력번호'], r['B/L번호'] && 'B/L ' + r['B/L번호'], r['비고']].filter(Boolean).join(' · ') };
+}
+function bellBtn(type, id) {
+  const ru = findRule(type, id);
+  const cls = ru ? (ru.below ? ' fire' : ' set') : '';
+  const t = ru ? `알림: ${fmtQ(ru.limit, ru.unit)} 이하${ru.below ? ' (지금 기준 이하)' : ''}` : (type === 'group' ? '이 상품 재고 알림 설정' : '이 입고건 재고 알림 설정');
+  return `<button type="button" class="bell${cls}" data-alert="${type}" data-id="${esc(id)}" title="${esc(t)}" aria-label="${esc(t)}">🔔</button>`;
+}
+function onBell(e) {
+  const b = e.target.closest('.bell[data-alert]');
+  if (!b) return false;
+  e.stopPropagation();
+  openRule(b.dataset.alert, b.dataset.id);
+  return true;
+}
+
+function checkAlerts() {
+  if (!data) return;
+  const fired = [];
+  for (const ru of rules) {
+    const info = ruleInfo(ru);
+    ru.cur = info.v; ru.n = info.n;
+    const d = describe(ru.type, ru.target); if (d) { ru.label = d.label; ru.sub = d.sub; }
+    const below = info.v <= ru.limit;
+    if (below && !ru.below) { fired.push(ru); ru.at = data.updated; ru.ack = false; }
+    ru.below = below;
+  }
+  saveRules();
+  if (fired.length) notifyAlerts(fired);
+  renderAlerts();
+}
+function alertLine(ru) {
+  return `${ru.label}${ru.type === 'kw' ? '' : ru.sub ? ' (' + ru.sub + ')' : ''} — 잔량 ${fmtQ(ru.cur ?? 0, ru.unit)}${ru.n === 0 && ru.type !== 'kw' ? ' · 재고 목록에서 없어짐' : ''} (기준 ${fmtQ(ru.limit, ru.unit)} 이하)`;
+}
+function renderAlerts() {
+  const firing = rules.filter(x => x.below);
+  const unack = firing.filter(x => !x.ack);
+  $('alertN').textContent = firing.length ? firing.length : '';
+  $('alertBtn').classList.toggle('fire', firing.length > 0);
+  $('alertbar').hidden = !unack.length;
+  $('alertList').innerHTML = unack.map(x => `<li>🔔 ${esc(alertLine(x))}</li>`).join('');
+  document.title = (unack.length ? `(${unack.length}) ` : '') + '마장 재고 현황';
+  if ((!$('modal').hidden && dlgState === 'list') || (listPage() && state.tab === 'al')) renderList();
+  $('tAlN').textContent = firing.length ? firing.length : '';
+  if (data) renderTable();
+}
+let audioCtx = null;
+document.addEventListener('pointerdown', () => {      // 소리는 사용자가 한 번 누른 뒤에만 낼 수 있음
+  try { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); } catch (e) {}
+});
+function beep() {
+  if (!audioCtx || audioCtx.state !== 'running') return;
+  try {
+    [0, 0.25, 0.5].forEach(t => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.frequency.value = 880; g.gain.value = 0.15;
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(audioCtx.currentTime + t); o.stop(audioCtx.currentTime + t + 0.15);
+    });
+  } catch (e) {}
+}
+function notifyAlerts(fired) {
+  beep();
+  try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {}
+  if (window.Notification && Notification.permission === 'granted') {
+    for (const ru of fired.slice(0, 5)) {
+      try { new Notification('마장 재고 알림', { body: alertLine(ru), tag: 'stock-' + ru.id }); } catch (e) {}   // 휴대폰 브라우저는 지원 안 함
+    }
+  }
+}
+function askNotifyPermission() {
+  try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission().then(() => { if (dlgState === 'list') renderList(); }); } catch (e) {}
+}
+
+// ---- 알림 창 ----
+let dlgState = null;
+function openModal(st) { dlgState = st; $('modal').hidden = false; }
+function closeModal() { $('modal').hidden = true; dlgState = null; }
+function saveRule(type, target, limit, unit) {
+  let ru = findRule(type, target);
+  if (!ru) { ru = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), type, target }; rules.push(ru); }
+  ru.limit = limit; ru.unit = unit;
+  ru.below = false; ru.ack = false;          // 저장하면 다시 판단 (이미 기준 이하면 바로 알림)
+  askNotifyPermission();
+  checkAlerts();
+}
+function removeRule(id) { rules = rules.filter(x => x.id !== id); saveRules(); renderAlerts(); }
+
+function openRule(type, target, back) {
+  const ru = findRule(type, target);
+  const d = describe(type, target) || { label: ru ? ru.label : '', sub: ru ? ru.sub : '' };
+  const info = ruleInfo({ type, target, unit: 'box' }), kg = ruleInfo({ type, target, unit: 'kg' }).v;
+  const unit = ru ? ru.unit : 'box';
+  $('dlg').innerHTML = `
+    <h3><span class="tag">${TYPE_NAME[type]}</span>${esc(d.label)}</h3>
+    <div class="note">${esc(d.sub)}</div>
+    <div class="cur">현재 잔량 <b>${fmt(info.v)}</b> Box · <b>${fmt(kg, 2)}</b> kg${info.n ? '' : ' (재고 목록에 없음)'}</div>
+    <div class="row">잔량이
+      <input type="number" id="rLimit" min="0" step="any" inputmode="decimal" value="${ru ? ru.limit : ''}" placeholder="기준 수량">
+      <select id="rUnit"><option value="box"${unit === 'box' ? ' selected' : ''}>Box</option><option value="kg"${unit === 'kg' ? ' selected' : ''}>kg</option></select>
+      이하로 떨어지면 알림</div>
+    <div class="btns">
+      ${ru ? '<button type="button" class="danger" id="rDel">알림 삭제</button>' : ''}
+      <button type="button" id="rCancel">${back ? '목록으로' : '취소'}</button>
+      <button type="button" class="pri" id="rSave">저장</button>
+    </div>`;
+  openModal('rule');
+  const done = () => back ? openList() : closeModal();
+  $('rLimit').focus();
+  $('rCancel').onclick = done;
+  if (ru) $('rDel').onclick = () => { removeRule(ru.id); done(); };
+  const save = () => {
+    const v = parseFloat($('rLimit').value);
+    if (!(v >= 0)) { $('rLimit').focus(); return; }
+    saveRule(type, target, v, $('rUnit').value); done();
+  };
+  $('rSave').onclick = save;
+  $('rLimit').onkeydown = e => { if (e.key === 'Enter') save(); };
+}
+
+let editingKw = null;
+const listPage = () => isMobile();                     // 휴대폰: '나의 알림' 탭 / PC: 창
+const listHost = () => listPage() ? $('alPage') : $('dlg');
+function openList() {
+  editingKw = null;
+  if (listPage()) { closeModal(); setTab('al'); return; }
+  openModal('list');
+  renderList();
+}
+function renderList() {
+  const perm = window.Notification ? Notification.permission : 'none';
+  const permNote = isMobile() ? '' : perm === 'granted' ? 'PC 알림 켜짐.' : perm === 'default' ? '<button type="button" id="aPerm">PC 알림 켜기</button>' : perm === 'denied' ? 'PC 알림이 브라우저에서 막혀 있습니다(주소창 왼쪽 설정에서 허용).' : '';
+  const list = rules.slice().sort((a, b) => (b.below - a.below) || String(a.label).localeCompare(String(b.label), 'ko'));
+  if (!listPage() && dlgState !== 'list') return;
+  const host = listHost();
+  if (listPage()) $('dlg').innerHTML = '';             // 같은 id가 두 곳에 생기지 않게
+  host.innerHTML = `
+    <h3>나의 알림</h3>
+    <div class="note">${account ? `<b>${esc(account.name)}</b> (${esc([account.dept, account.rank].filter(Boolean).join(' '))}) 계정에 저장됩니다. PC·휴대폰에서 같이 씁니다. <button type="button" id="aOut">로그아웃</button>`
+        : '로그인하지 않아 이 기기에만 저장됩니다. <a href="login">직원 로그인</a>'}</div>
+    <div class="note">잔량이 기준 이하로 떨어지면 화면 위 빨간 줄과 소리로 알려 줍니다. 사이트를 열어 둔 동안만 확인합니다.<br>
+      상품·입고건 알림은 재고 목록의 🔔 버튼으로 추가하세요. ${permNote}</div>
+    <div class="row"><b>키워드 알림</b></div>
+    <div class="row">
+      <input type="search" id="kwText" placeholder="예: SEARA 닭장각 (상품명·원산지·등급)" enterkeyhint="done">
+      <input type="number" id="kwLimit" min="0" step="any" inputmode="decimal" placeholder="기준 수량">
+      <select id="kwUnit"><option value="box">Box</option><option value="kg">kg</option></select>
+      <button type="button" class="pri" id="kwAdd">저장</button>
+    </div>
+    <div class="note" id="kwPrev"></div>
+    <div class="rl">${list.length ? list.map(ru => `
+      <div class="ri${ru.below ? ' fire' : ''}">
+        <div class="tx">
+          <div class="nm"><span class="tag">${TYPE_NAME[ru.type]}</span>${esc(ru.label)}</div>
+          ${ru.type === 'kw' ? '' : `<div class="sb">${esc(ru.sub || '')}</div>`}
+          <div class="vl">현재 ${fmtQ(ru.cur ?? 0, ru.unit)} / 기준 ${fmtQ(ru.limit, ru.unit)} 이하${ru.below ? ' · 기준 이하' : ''}${ru.type === 'kw' ? ` · ${fmt(ru.n || 0)}건 해당` : ''}</div>
+        </div>
+        <button type="button" data-edit="${esc(ru.id)}">수정</button>
+        <button type="button" data-del="${esc(ru.id)}">삭제</button>
+      </div>`).join('') : '<div class="empty">설정한 알림이 없습니다</div>'}</div>
+    ${listPage() ? '' : '<div class="btns"><button type="button" id="aClose">닫기</button></div>'}`;
+  if ($('aClose')) $('aClose').onclick = closeModal;
+  if ($('aOut')) $('aOut').onclick = logout;
+  if ($('aPerm')) $('aPerm').onclick = askNotifyPermission;
+  const prev = () => {
+    const kw = $('kwText').value.trim();
+    if (!kw) { $('kwPrev').textContent = ''; return; }
+    const i = ruleInfo({ type: 'kw', target: kw, unit: 'box' }), k = ruleInfo({ type: 'kw', target: kw, unit: 'kg' }).v;
+    $('kwPrev').textContent = `해당 ${fmt(i.n)}건 · 현재 잔량 ${fmt(i.v)} Box / ${fmt(k, 2)} kg`;
+  };
+  $('kwText').oninput = prev;
+  const add = () => {
+    const kw = $('kwText').value.trim().replace(/\s+/g, ' '), v = parseFloat($('kwLimit').value);
+    if (!kw) { $('kwText').focus(); return; }
+    if (!(v >= 0)) { $('kwLimit').focus(); return; }
+    const old = editingKw && rules.find(x => x.id === editingKw);
+    if (old && old.target !== kw) rules = rules.filter(x => x !== old);   // 키워드를 고쳤으면 예전 것은 지움
+    editingKw = null;
+    saveRule('kw', kw, v, $('kwUnit').value);
+    renderList();
+  };
+  $('kwAdd').onclick = add;
+  $('kwLimit').onkeydown = e => { if (e.key === 'Enter') add(); };
+  host.querySelector('.rl').onclick = e => {
+    const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]');
+    if (del) { removeRule(del.dataset.del); renderList(); }
+    if (ed) { const ru = rules.find(x => x.id === ed.dataset.edit); if (ru) ru.type === 'kw' ? editKw(ru) : openRule(ru.type, ru.target, true); }
+  };
+}
+function editKw(ru) {
+  openList();
+  editingKw = ru.id;
+  $('kwText').value = ru.target; $('kwLimit').value = ru.limit; $('kwUnit').value = ru.unit;
+  $('kwText').oninput(); $('kwLimit').focus();
+}
+$('alertBtn').addEventListener('click', openList);
+$('logoutBtn').addEventListener('click', logout);
+$('alertList').addEventListener('click', openList);
+$('alertClose').addEventListener('click', () => { for (const x of rules) if (x.below) x.ack = true; saveRules(); renderAlerts(); });
+$('modal').addEventListener('click', e => { if (e.target === $('modal')) closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('modal').hidden) closeModal(); });
 
 // 이 PC에서 열었을 때만 현재 외부 주소 표시 (외부에서는 서버가 응답하지 않음)
 async function loadTunnel() {
@@ -573,7 +948,7 @@ $('ext').addEventListener('click', async e => {
 // 휴대폰 화면을 다시 켰을 때 바로 새로 불러오기
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
 
-load();
+initAccount().then(ok => { if (ok) load(); });
 loadTunnel();
 setInterval(loadTunnel, 30000);
 setInterval(load, POLL_MS);

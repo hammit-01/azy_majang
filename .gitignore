@@ -11,15 +11,19 @@
 !/자동화/웹서버.py
 !/자동화/*.vbs
 !/자동화/설정.example.json
-!/자동화/웹서버_비밀번호.example.txt
+!/자동화/직원.example.txt
 
 !/웹/
 /웹/*
 !/웹/index.html
+!/웹/login.html
 
 # 혹시라도 실제 설정/비밀번호가 섞여 들어가지 않게 한 번 더
 설정.json
 웹서버_비밀번호.txt
+직원.txt
+세션.json
+알림설정/
 data.json
 *.log
 *.xlsx

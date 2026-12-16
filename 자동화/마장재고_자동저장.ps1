@@ -180,6 +180,7 @@ function Format-StockSheet($ws) {
         $vals = $ws.Range($ws.Cells.Item(4, 1), $ws.Cells.Item($sumRow - 1, $ncol)).Value2
         if ($nr -eq 1) { $one = New-Object 'object[,]' 2, ($ncol + 1); for ($c = 1; $c -le $ncol; $c++) { $one[1, $c] = $ws.Cells.Item(4, $c).Value2 }; $vals = $one }
         $codeCol = $hdr['상품코드']; $dateCol = $hdr['입고일자']; $noCol = $hdr['번호']; $kindCol = $hdr['구분']
+        $priceCol = $hdr['입고단가']
         $lastCode = ''; $seenKeys = @{}
         for ($i = 1; $i -le $nr; $i++) {
             $code = [string]$vals[$i, $codeCol]
@@ -188,6 +189,9 @@ function Format-StockSheet($ws) {
             if ($seenKeys.ContainsKey($k)) { $seenKeys[$k]++; $k = "$k#$($seenKeys[$k])" } else { $seenKeys[$k] = 1 }
             $o = [ordered]@{ Key = $k }
             foreach ($kc in $keepCols) { $v = $vals[$i, $kc.Col]; $o[$kc.Prop] = if ($null -eq $v) { '' } else { ([string]$v).Trim() } }
+            # 사이트 전용 열 (엑셀 파일에는 넣지 않음): 상품코드(알림 대상 구분용), 입고단가
+            $o['상품코드'] = $code.Trim()
+            $pv = $vals[$i, $priceCol]; $o['입고단가'] = if ($null -eq $pv) { '' } else { ([string]$pv).Trim() }
             $records.Add([pscustomobject]$o)
         }
     }
@@ -263,7 +267,7 @@ function Save-WebData($fmt) {
 
     $rows = foreach ($r in $fmt.Records) {
         $o = [ordered]@{ Key = [string]$r.Key }
-        foreach ($p in $props) { $o[$p] = [string]$r.$p }
+        foreach ($p in $props + '상품코드', '입고단가') { $o[$p] = [string]$r.$p }
         if ($changedNow.ContainsKey($o.Key)) { $o.changedAt = $stampText; $o.changeKind = $changedNow[$o.Key] }
         elseif ($prevChangedAt.ContainsKey($o.Key)) { $o.changedAt = $prevChangedAt[$o.Key][0]; $o.changeKind = $prevChangedAt[$o.Key][1] }
         else { $o.changedAt = ''; $o.changeKind = '' }
