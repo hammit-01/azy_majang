@@ -67,6 +67,11 @@ def load_staff():
     return data
 
 
+def norm_pw(p):
+    """숫자 비밀번호는 앞자리 0을 채워 4자리로 (943 과 0943 을 같게)"""
+    return p.zfill(4) if p.isdigit() else p
+
+
 def hash_token(t):
     return hashlib.sha256(t.encode("utf-8")).hexdigest()
 
@@ -288,7 +293,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply_json(429, {"error": "여러 번 틀려서 10분 동안 로그인할 수 없습니다. 잠시 뒤 다시 해 주세요."})
                 return
         u = load_staff().get(uid)
-        ok = bool(u) and hmac.compare_digest(pw.encode("utf-8"), u["pw"].encode("utf-8"))
+        ok = bool(u) and hmac.compare_digest(norm_pw(pw).encode("utf-8"), norm_pw(u["pw"]).encode("utf-8"))
         if not ok:
             with lock:
                 now = time.time()
