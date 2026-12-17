@@ -22,6 +22,7 @@ WEB_DIR = os.path.join(os.path.dirname(HERE), "웹")
 STAFF_FILE = os.path.join(HERE, "직원.txt")
 SESSION_FILE = os.path.join(HERE, "세션.json")
 ALERT_DIR = os.path.join(HERE, "알림설정")
+ID_RE = re.compile(r"[A-Za-z0-9_-]{1,32}")
 TUNNEL_FILE = os.path.join(HERE, "외부주소.txt")
 HTML = "text/html; charset=utf-8"
 FILES = {  # 로그인해야 받을 수 있는 파일
@@ -59,9 +60,10 @@ def load_staff():
             if not line or line.startswith("#"):
                 continue
             p = line.split()
-            if len(p) < 2 or not p[0].isdigit():
-                continue  # 머리글 줄 등
-            data[p[0]] = {"id": p[0], "pw": p[1], "name": p[2] if len(p) > 2 else "",
+            if len(p) < 2 or not ID_RE.fullmatch(p[0]):
+                continue  # 머리글 줄 등 (아이디는 영문·숫자만, 알림설정 파일 이름으로도 쓰임)
+            uid = p[0].lower()
+            data[uid] = {"id": uid, "pw": p[1], "name": p[2] if len(p) > 2 else "",
                           "dept": p[3] if len(p) > 3 else "", "rank": p[4] if len(p) > 4 else ""}
     staff_cache.update(mtime=mtime, data=data)
     return data
@@ -283,7 +285,7 @@ class Handler(BaseHTTPRequestHandler):
         ip = "ip:" + self.client_ip()
         try:
             body = self.read_json() or {}
-            uid = str(body.get("id", "")).strip()
+            uid = str(body.get("id", "")).strip().lower()
             pw = str(body.get("pw", "")).strip()
         except (ValueError, TypeError, AttributeError):
             self.reply_json(400, {"error": "형식이 맞지 않습니다"})
