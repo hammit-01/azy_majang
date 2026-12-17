@@ -381,6 +381,7 @@ function renderAll() {
   checkAlerts();
 }
 
+const STATE_WORDS = new Set(['냉장', '냉동']);
 function filtered() {
   const q = state.q.trim().toLowerCase();
   return data.rows.filter(r => {
@@ -390,7 +391,9 @@ function filtered() {
     if (state.origin && r['원산지'] !== state.origin) return false;
     if (q) {
       const hay = [r['상품명'], r['입고처명'], r['이력번호'], r['B/L번호'], r['비고'], r['참고'], r['원산지'], r['등급']].join(' ').toLowerCase();
-      if (!q.split(/\s+/).every(w => hay.includes(w))) return false;
+      const name = String(r['상품명'] || '').toLowerCase();
+      // '냉장'·'냉동'은 상품명에서만 찾기 (입고처명 '대재냉장' 같은 창고 이름에 걸리지 않게)
+      if (!q.split(/\s+/).every(w => (STATE_WORDS.has(w) ? name : hay).includes(w))) return false;
     }
     return true;
   });
